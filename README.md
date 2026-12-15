@@ -4,9 +4,16 @@
 
 Built during Syntax Hacks 2026 (Dec 14, 2026 – Jan 17, 2027).
 
-[Launch PinLab](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/) · [中文界面](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/#zh) · [Watch or download the 42-second walkthrough](docs/demo.mp4)
+[Launch PinLab](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/) · [中文界面](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/#zh) · [Watch or download the 48-second walkthrough](docs/demo.mp4)
 
 ![PinLab showing live temperature and humidity during the heat wave](docs/lab.jpg)
+
+## PinLab 2.2
+
+- **First visit** — the five-step guide links directly to the lab controls. Close it whenever you like. Reopen it from the header area.
+- **Mobile** — a sticky navigation bar links to sensors, the live plot, wiring, alarms and code. Tap either end of a wire in sequence, starting on the sensor.
+- **Themes** — the header switches between light and dark layouts. The browser remembers this preference. The chart, board and code retain dark backgrounds for contrast.
+- **Firmware checks** — [ESP32 sketches](https://github.com/123awdwdwd/pinlab-esp32-virtual-lab/actions/workflows/esp32.yml) builds nine programs directly from the browser generator for ESP32 Dev Module. The build checks syntax and linking. Actual wiring, timing and measurements still require hardware validation.
 
 ## PinLab 2.1
 
@@ -19,7 +26,7 @@ Built during Syntax Hacks 2026 (Dec 14, 2026 – Jan 17, 2027).
 
 - **Interactive wiring** — drag a gold sensor terminal to a board contact or select each end by tap or keyboard. Clear the leads to start from scratch. Restore wiring loads the preset. Each mode remembers its own connections. Incorrect or missing leads suspend the affected experiment and sketch export. The drawing groups the available contacts for practice and does not reproduce the physical pin order.
 - **Fault lab** — diagnose a separate simulated DHT22 using five samples at a time. Change the reference temperature to distinguish a broken line, interference, constant offset or frozen output. Select a diagnosis and repair, verify the response and review elapsed time and score. Wrong submissions cost 10 points each. This exercise does not affect the main task score.
-- **Report** — use Report → Print / PDF and choose Save as PDF in a compatible browser. The A4 layout includes the wiring (when enabled), chart, up to eight recent rows for the selected mode, alarm summary and latest completed fault exercise. History is limited to the last 120 samples across modes. The walkthrough above shows the earlier interface.
+- **Report** — use Report → Print / PDF and choose Save as PDF in a compatible browser. The A4 layout includes the wiring (when enabled), chart, up to eight recent rows for the selected mode, alarm summary and latest completed fault exercise. History is limited to the last 120 samples across modes.
 
 ## Try it
 
@@ -100,6 +107,19 @@ python tests/browser.py
 ```
 
 Set CHROMIUM to use an existing Chromium executable. GitHub Actions runs this suite on pushes and pull requests. Tests cover alarm limits, sensor switching, demonstration isolation, fault handling, task scoring, both downloads, saved settings and responsive layout.
+
+## Run the firmware checks locally
+
+Install the browser test dependencies above, Arduino CLI 1.2.2 and pyserial. From the project root run
+
+```sh
+arduino-cli core update-index
+arduino-cli core install esp32:esp32@3.0.7
+arduino-cli lib install "DHT sensor library@1.4.6"
+python tests/compile.py
+```
+
+The suite checks DHT22 temperature and humidity, joint DHT22 and LDR, HC-SR04, LDR and PIR. Each adjustable mode runs with hysteresis off and on. No device is connected or flashed.
 
 ## AI tools disclosure
 

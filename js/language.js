@@ -1,6 +1,9 @@
 let chinese=false;
 try{chinese=localStorage.getItem('pinlab:lang')==='zh';}catch{}
-if(location.hash==='#zh'||location.hash==='#en')chinese=location.hash==='#zh';
+if(location.hash==='#zh'||location.hash==='#en'){
+  chinese=location.hash==='#zh';
+  try{localStorage.setItem('pinlab:lang',chinese?'zh':'en');}catch{}
+}
 const tr=(en,zh)=>chinese?zh:en;
 document.documentElement.lang=tr('en','zh-CN');
 document.getElementById('language').textContent=tr('中文','English');
@@ -15,7 +18,7 @@ function translate(){
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   while(walker.nextNode()){
     const node=walker.currentNode;
-    if(node.parentElement.closest('script,pre,svg'))continue;
+    if(node.parentElement.closest('script,pre,svg,#catalog'))continue;
     const key=node.data.trim(),value=translations.get(key);
     if(value)node.data=node.data.replace(key,value);
   }

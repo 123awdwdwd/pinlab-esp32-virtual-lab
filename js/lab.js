@@ -67,7 +67,7 @@ function diagnose(){
   $('pin').value=chosen||'';
   $('pin').disabled=wireBlocked();
   const wrong=chosen&&+chosen!==pin;
-  out.style.color=wrong?'#fca5a5':'#a2f5e7';
+  out.className=wrong?'wiring-note error':'wiring-note ok';
   out.textContent=wireBlocked()?tr('Resolve the ECHO voltage first.','请先解决 ECHO 电压问题。'):
     !chosen?tr('Separate pin quiz. Use the gold terminals to rewire.','独立引脚练习。请用上方金色端子更改实际仿真接线。'):
     wrong?signal+tr(' mismatch. ',' 接错。')+(+chosen===26?tr('GPIO 26 is reserved for alarms. ','GPIO 26 已用于报警。 '):'')+

@@ -99,3 +99,50 @@ h1 small{font-size:13px;color:var(--muted)}
 #projects summary{font-size:14px;color:#9be7db}
 .projectControls #catalog{min-width:120px;max-width:240px}
 #chart{cursor:crosshair}
+
+/* Controls share theme tokens. Instrument surfaces keep their high contrast. */
+:root{color-scheme:dark;--link:#90e3d9;--error:#ffacac}
+:root[data-theme=light]{
+ color-scheme:light;--bg:#eff4f7;--panel:#fff;--panel2:#f4f8fa;--text:#142d39;
+ --muted:#496071;--line:#c2d1da;--accent:#097668;--link:#05665b;--error:#af2232
+}
+[data-theme=light] header{background:linear-gradient(110deg,#fff,#e0f2ef)}
+[data-theme=light] :is(.tour-shell,.lab-card){background:#f9fffe;border-color:#a0cec6}
+[data-theme=light] :is(.tour-intro p,.tour-panel p,.lab-card h2,.lab-card p,#limits,#saved,#projectStatus,#bandHint){color:var(--muted)}
+[data-theme=light] :is(.tour-secondary,.wire-options button){color:var(--text);background:#fff;border-color:var(--line)}
+[data-theme=light] .wire-options button[aria-pressed=true]{background:#d8f4eb;border-color:var(--accent)}
+[data-theme=light] .alarm{color:#07584d;background:#e2f7f0;border-color:#8acaba}
+[data-theme=light] .alarm.on{color:#922439;background:#ffe9ed;border-color:#e5a2af}
+[data-theme=light] .alarm.fault{color:#804c04;background:#fff3d7;border-color:#e7c674}
+[data-theme=light] :is(button.action,#scope #run,#projects #saveProject){color:white}
+[data-theme=light] #limits.bad{color:var(--error)}
+[data-theme=light] .sensor .dot{box-shadow:0 0 0 1px #42627655}
+#wireStatus,.ok,#result,#probe,.tour a,#projects summary,#guide summary{color:var(--link)}
+#wireStatus.error,.error{color:var(--error)}
+#guide summary{font-size:14px;font-weight:650}
+.guideSteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:8px;margin:12px 0}
+.guideSteps button{display:flex;gap:10px;text-align:left;line-height:1.55;background:var(--panel);color:var(--text);padding:12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.guideSteps b{color:var(--accent)}
+#finishGuide{width:auto;margin:0}
+#quick{display:none}
+:focus-visible,.tour button:focus-visible,.tour a:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+@media screen and (max-width:1100px){
+ #quick{display:flex;position:sticky;top:0;z-index:10;background:var(--panel);border-block:1px solid var(--line);margin-top:8px}
+ #quick button{flex:1;min-width:0;cursor:pointer;background:none;border:none;border-bottom:3px solid transparent;min-height:46px;color:var(--muted);padding:5px 0;font-size:13px}
+ #quick button[aria-current=location]{color:var(--accent);border-color:var(--accent);font-weight:700}
+ html{scroll-padding-top:60px}
+ #scope button,#scope select,.projectControls>*:not([hidden]),select,input[type=number]{min-height:42px}
+ input[type=range]{height:25px}
+ #scope select,.projectControls select,input[type=number],.projectControls input{font-size:16px}
+}
+@media(max-width:700px){
+ header{gap:8px;padding:12px}
+ header .ghost{padding:10px 8px}
+ header .sub{display:none}
+ header h1{white-space:nowrap;font-size:22px}
+ .guideSteps{grid-template-columns:1fr;gap:5px}
+ .guideSteps button{padding:8px 10px}
+ #guide,#projects{padding-block:6px}
+ .board svg{min-width:0;width:100%}
+ .board svg text{font-size:16px}
+}

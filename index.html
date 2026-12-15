@@ -7,9 +7,11 @@
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header>
-  <div><h1>Pin<span>Lab</span> <small>2.1</small></h1><div class="sub">Virtual ESP32 Sensor Lab — wire it, simulate it, ship the code.</div></div>
+  <div><h1>Pin<span>Lab</span> <small>2.2</small></h1><div class="sub">Virtual ESP32 Sensor Lab — wire it, simulate it, ship the code.</div></div>
   <div class="badge">No hardware needed · Runs 100% in your browser</div>
+<button id="theme" class="ghost"></button>
 <button id="language" class="ghost">中文</button></header>
+<details class="tour" id="guide"></details>
 <section class="tour" aria-labelledby="tourTitle">
   <div class="tour-shell">
     <div class="tour-intro">
@@ -31,9 +33,10 @@
 </section>
 <nav id="shortcuts" class="tour"></nav>
 <details id="projects" class="tour"></details>
+<nav id="quick"></nav>
 <main>
   <section class="card">
-    <h2>1 · Pick a sensor</h2>
+    <h2 id="pickSensor">1 · Pick a sensor</h2>
     <div id="sensors"></div>
     <h2 style="margin-top:20px">2 · Environment</h2>
     <label for="envTemp">Room temperature <span id="tempVal"></span></label>
@@ -105,7 +108,7 @@
   </section>
 
   <section class="card">
-    <h2>3 · Alarm rule</h2>
+    <h2 id="rulesTitle">3 · Alarm rule</h2>
     <div class="row">
       <select id="alarmMetric" aria-label="Alarm metric">
         <option value="temp">Temperature °C</option>
@@ -120,7 +123,7 @@
 
     <div id="bands"><label for="band" id="bandLabel"></label><input id="band" type="number" min="0" step="any" value="0"><p id="bandHint"></p></div>
     <div id="joint" hidden><label for="bright">AND light below (0–2000 lux)</label><input id="bright" type="number" min="0" max="2000" value="500" step="any"></div>
-    <h2 style="margin-top:22px">4 · Generated Arduino code</h2>
+    <h2 id="codeTitle" style="margin-top:22px">4 · Generated Arduino code</h2>
     <pre id="code"></pre>
     <p id="copyStatus" class="wiring-note" role="status"></p>
     <button class="action" id="copy">Copy code</button>
@@ -137,5 +140,6 @@
 <script src="js/lab.js"></script>
 <script src="js/bench.js"></script>
 <script src="js/studio.js"></script>
+<script src="js/navigation.js"></script>
 <script src="js/demo.js"></script>
 </body></html>

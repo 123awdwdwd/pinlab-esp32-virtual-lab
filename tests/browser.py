@@ -167,6 +167,29 @@ with sync_playwright() as p:
     page.set_input_files('#upload',{'name':'invalid.json','mimeType':'application/json','buffer':b'{}'})
     page.wait_for_function("document.getElementById('projectStatus').textContent.includes('格式')",polling=100)
     assert val('#band')=='3'
+    phone = browser.new_page(viewport={"width":390,"height":844}, is_mobile=True, has_touch=True)
+    phone.on("pageerror",lambda error:errors.append(str(error)))
+    phone.set_default_timeout(6000)
+    phone.goto(Path("index.html").resolve().as_uri()+"#zh")
+    assert phone.locator("#guide").evaluate("el=>el.open")
+    phone.tap("#theme")
+    phone.tap("[data-jump=signalPanel]")
+    assert phone.locator("#signalPanel").bounding_box()["y"] >= 46
+    phone.tap("#quick button:nth-child(3)")
+    phone.tap("#clear")
+    assert phone.is_disabled("#download")
+    for i,j in enumerate([0,2,7]):
+        phone.tap(f'[data-from="{i}"] circle')
+        phone.tap(f'[data-to="{j}"] circle')
+    assert phone.is_enabled("#download")
+    phone.tap("#finishGuide")
+    phone.reload()
+    assert phone.evaluate("document.documentElement.dataset.theme==='light' && !document.getElementById('guide').open")
+    for width in [320,390,768,1024]:
+        phone.set_viewport_size({"width":width,"height":820})
+        assert phone.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    phone.tap("#theme")
+    assert phone.evaluate("document.documentElement.dataset.theme==='dark'")
     assert not errors, errors
     browser.close()
     print('PASS rules, readings, isolation, faults, scoring, exports, persistence, languages and layout')

@@ -36,6 +36,7 @@ button.ghost{background:transparent;color:var(--text);border:1px solid var(--lin
 footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px}
 @media(max-width:1100px){main{grid-template-columns:1fr}.readings{grid-template-columns:repeat(2,1fr)}}
 .lab-card{margin-bottom:16px;border-color:#39515b}.lab-card h2{color:#e6edf3}.lab-card p{color:#a8b7c4;line-height:1.55;margin:8px 0}.wire-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wire-options button{background:#202b39;color:#e6edf3;border:1px solid #476174;border-radius:9px;padding:10px;text-align:left;cursor:pointer}.wire-options button[aria-pressed=true]{border-color:#2dd4bf}.wire-options button:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}.lab-card #wireFeedback{padding:10px 12px;border-left:3px solid #617e91;background:#1b2733;color:#e6edf3;margin-bottom:0}.lab-card #wireFeedback[data-state=wrong]{border-color:#f87171;color:#fecaca}.lab-card #wireFeedback[data-state=correct]{border-color:#2dd4bf;color:#a2f5e7}[hidden]{display:none!important}@media(max-width:480px){.wire-options{grid-template-columns:1fr}}
+.alarm.fault{background:#2e2511;border-color:#786028;color:#fde68a}.echo-control{max-width:350px}.echo-control[aria-pressed=true]{border-color:#fbbf24;color:#fde68a}.echo-note{font-size:.875rem}
 </style>
 </head>
 <body>
@@ -68,6 +69,10 @@ footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px
         <button type="button" id="wireShift" aria-pressed="false">Add a 5 V-to-3.3 V level shifter</button>
       </div>
       <p id="wireFeedback" role="status" data-state="untried">Choose a connection to start this virtual experiment.</p>
+      <div id="echoControls" hidden>
+        <button type="button" id="echoToggle" class="ghost echo-control" aria-pressed="false">Simulate no echo</button>
+        <p class="echo-note">A missing echo is a timeout, not an object at 0 cm.</p>
+      </div>
     </section>
     <div class="readings" id="readings"></div>
     <div class="card">
@@ -112,7 +117,7 @@ const SENSORS=[
  {id:'ldr',name:'LDR Module',desc:'Ambient light · GPIO 34 (ADC)',color:'#fbbf24',pins:[['VCC','3V3'],['AO','GPIO 34'],['GND','GND']]},
  {id:'pir',name:'PIR HC-SR501',desc:'Motion detection · GPIO 27',color:'#f87171',pins:[['VCC','5V'],['OUT','GPIO 27'],['GND','GND']]}
 ];
-let active='dht22', t=0, history={temp:[],hum:[],light:[],dist:[]}, motionUntil=0, wireState='untried';
+let active='dht22', t=0, history={temp:[],hum:[],light:[],dist:[]}, motionUntil=0, wireState='untried', echoMissing=false;
 const $=id=>document.getElementById(id);
 const noise=a=>(Math.random()-.5)*2*a;
 
@@ -136,9 +141,13 @@ function syncAlarm(){
   metric.disabled=noRule;$('alarmThreshold').disabled=noRule;$('alarmOp').disabled=noRule;
 }
 function wireBlocked(){return active==='hcsr04' && wireState!=='correct';}
+function echoTimeout(){return active==='hcsr04' && !wireBlocked() && echoMissing;}
 function renderWiringLab(){
   $('wiringLab').hidden=active!=='hcsr04';
-  $('envDist').disabled=wireBlocked();
+  $('envDist').disabled=wireBlocked()||echoTimeout();
+  $('echoControls').hidden=active!=='hcsr04'||wireBlocked();
+  $('echoToggle').setAttribute('aria-pressed',String(echoMissing));
+  $('echoToggle').textContent=echoMissing?'Restore echo':'Simulate no echo';
   $('wireDirect').setAttribute('aria-pressed',String(wireState==='wrong'));
   $('wireShift').setAttribute('aria-pressed',String(wireState==='correct'));
   const feedback=$('wireFeedback');
@@ -154,10 +163,16 @@ function renderWiringLab(){
 function setWireState(next){
   if(active!=='hcsr04')return;
   wireState=next;
+  if(next!=='correct')echoMissing=false;
   renderWiringLab();renderCode();
 }
 $('wireDirect').onclick=()=>setWireState('wrong');
 $('wireShift').onclick=()=>setWireState('correct');
+$('echoToggle').onclick=()=>{
+  if(active!=='hcsr04'||wireBlocked())return;
+  echoMissing=!echoMissing;
+  renderWiringLab();
+};
 function renderWiring(){
   const s=SENSORS.find(x=>x.id===active);
   const notes={
@@ -204,26 +219,27 @@ function drawChart(){
   series.forEach(([key,color],i)=>{ctx.fillStyle=color;ctx.fillText(key.toUpperCase(),16+i*90,22);});
 }
 function alarmState(r){
-  if(wireBlocked())return false;
+  if(wireBlocked()||echoTimeout())return false;
   if(active==='pir')return r.motion;
   const m=$('alarmMetric').value,th=$('alarmThreshold').valueAsNumber,op=$('alarmOp').value;
   return Number.isFinite(th) && ALARM_FOR[active].includes(m) && (op==='gt'?r[m]>th:r[m]<th);
 }
 function tick(){
   t+=0.5;const r=readings();
-  ['temp','hum','light','dist'].forEach(k=>{history[k].push(k==='dist'&&wireBlocked()?null:r[k]);if(history[k].length>120)history[k].shift();});
+  ['temp','hum','light','dist'].forEach(k=>{history[k].push(k==='dist'&&(wireBlocked()||echoTimeout())?null:r[k]);if(history[k].length>120)history[k].shift();});
   $('tempVal').textContent=`(${$('envTemp').value} °C)`;
   $('humVal').textContent=`(${$('envHum').value} %RH)`;
   $('lightVal').textContent=`(${$('envLight').value} lux)`;
   $('distVal').textContent=`(${$('envDist').value} cm)`;
   $('readings').innerHTML=[
     ['Temperature',r.temp.toFixed(1),'°C'],['Humidity',r.hum.toFixed(0),'%RH'],
-    ['Light',Math.round(r.light),'lux'],['Distance',wireBlocked()?'—':r.dist.toFixed(0),wireBlocked()?'':'cm']
+    ['Light',Math.round(r.light),'lux'],['Distance',wireBlocked()||echoTimeout()?'—':r.dist.toFixed(0),echoTimeout()?'timeout':wireBlocked()?'':'cm']
   ].map(x=>`<div class="reading"><div class="name">${x[0]}</div><div class="value">${x[1]} <span class="unit">${x[2]}</span></div></div>`).join('')
    +`<div class="reading" style="display:none"></div>`;
   const on=alarmState(r),box=$('alarmBox');
   box.className='alarm'+(on?' on':'');
   if(wireBlocked()){box.className='alarm';box.textContent='Distance and alarm paused until the ECHO connection is valid.';}
+  else if(echoTimeout()){box.className='alarm fault';box.textContent='⚠ Measurement timeout: no echo received. There is no distance reading; the distance alarm was not evaluated.';}
   else if(active==='pir')box.textContent=on?'⚠ Motion detected · GPIO 26 alarm active':'✓ No motion · PIR alarm off';
   else if(!Number.isFinite($('alarmThreshold').valueAsNumber))box.textContent='Enter a valid alarm threshold to enable the alarm and export code.';
   else box.textContent=on?`⚠ ALARM: ${$('alarmMetric').value} ${$('alarmOp').value==='gt'?'above':'below'} ${$('alarmThreshold').valueAsNumber} — GPIO 26 alarm active`:'✓ Selected sensor is within the configured range';
@@ -264,7 +280,7 @@ void loop(){
   digitalWrite(TRIG, HIGH); delayMicroseconds(10);
   digitalWrite(TRIG, LOW);
   long us = pulseIn(ECHO, HIGH, 30000);
-  if (us == 0) { Serial.println("No echo"); digitalWrite(BUZZER, LOW); delay(200); return; }
+  if (us == 0) { Serial.println("No echo (measurement timeout)"); digitalWrite(BUZZER, LOW); delay(200); return; }
   float dist = us * 0.0343 / 2.0;  // cm
   Serial.printf("Distance %.0f cm\\n", dist);
   digitalWrite(BUZZER, (dist ${op} ${th}) ? HIGH : LOW);

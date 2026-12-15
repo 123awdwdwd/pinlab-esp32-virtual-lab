@@ -160,7 +160,7 @@ function buildReport(){
   add('h2',tr('Observations','实验结论'));
   add('p',tr('Current status · ','当前状态 · ')+$('alarmBox').textContent);
   add('p',tr('Samples / alarms / unavailable','采样数 / 报警次数（按采样点） / 无法判断')+' · '+[data.length,data.filter(r=>r[8]===1).length,data.filter(r=>r[8]==='NA').length].join(' / '));
-  add('p',tr('Chart shows the last 60 simulation seconds across modes. Table uses only this mode. Settings may have changed.','图表显示跨模式最近 60 秒仿真历史，表格仅列当前模式，期间配置可能发生变化。'));
+  add('p',tr('Chart shows the selected '+windowSize()+' s window across modes. Table uses only this mode. Settings may have changed.','图表显示跨模式最近 '+windowSize()+' 秒仿真历史，表格仅列当前模式，期间配置可能发生变化。'));
   if($('result').textContent.startsWith('✓'))add('p',tr('Separate fault lab · ','独立故障实验 · ')+$('result').textContent);
 }
 window.addEventListener('beforeprint',buildReport);

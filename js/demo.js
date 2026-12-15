@@ -15,12 +15,13 @@ function tourView(message=''){
 }
 function beginTour(){
   stopHeat();
-  if(!tourSaved)tourSaved={state:structuredClone(snapshot()),t,history,rows,motionUntil,paused,serial:$('serial').textContent};
+  if(!tourSaved)tourSaved={state:structuredClone(snapshot()),t,history,rows,motionUntil,paused,held,frozen,cursor,last,speed:$('speed').value,span:$('span').value,serial:$('serial').textContent};
+  frozen=held=false;cursor=null;$('speed').value='1';$('projects').hidden=true;
   rows=[];history={temp:[],hum:[],light:[],dist:[],motion:[]};t=motionUntil=0;
   paused=false;$('pause').textContent='Pause display';serial();
   cables={};rules={};pins={};wireState='untried';echoMissing=false;tourStep=0;
   $('envDist').value=86;chooseSensor('hcsr04');
-  $('tourPanel').hidden=false;$('tourStart').hidden=true;tourView();translate();$('tourNext').focus();
+  playback();$('tourPanel').hidden=false;$('tourStart').hidden=true;tourView();translate();$('tourNext').focus();
 }
 $('tourStart').onclick=beginTour;
 $('tourNext').onclick=()=>{
@@ -40,8 +41,12 @@ $('tourExit').onclick=()=>{
   const old=tourSaved;
   restore(old.state);({t,history,rows,motionUntil,paused}=old);
   $('serial').textContent=old.serial;$('pause').textContent=paused?'Resume display':'Pause display';
-  tourSaved=null;tourStep=-1;chooseSensor(active);showTasks();
+  $('projects').hidden=false;$('speed').value=old.speed;$('span').value=old.span;
+  ({frozen,cursor}=old);
+  tourSaved=null;tourStep=-1;
+  renderSensors();renderWiring();renderWiringLab();syncAlarm();diagnose();
+  held=old.held;last=old.last;bandHint();renderCode();display(last);showTasks();playback();
   $('tourPanel').hidden=true;$('tourStart').hidden=false;$('tourStart').focus();
 };
 try{restore(JSON.parse(localStorage.getItem(storageKey)));}catch{}
-showTasks();chooseSensor(active);sample();setInterval(sample,500);
+showTasks();chooseSensor(active);sample();playback();

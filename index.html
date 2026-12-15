@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header>
-  <div><h1>Pin<span>Lab</span> <small>2.0</small></h1><div class="sub">Virtual ESP32 Sensor Lab — wire it, simulate it, ship the code.</div></div>
+  <div><h1>Pin<span>Lab</span> <small>2.1</small></h1><div class="sub">Virtual ESP32 Sensor Lab — wire it, simulate it, ship the code.</div></div>
   <div class="badge">No hardware needed · Runs 100% in your browser</div>
 <button id="language" class="ghost">中文</button></header>
 <section class="tour" aria-labelledby="tourTitle">
@@ -30,6 +30,7 @@
   </div>
 </section>
 <nav id="shortcuts" class="tour"></nav>
+<details id="projects" class="tour"></details>
 <main>
   <section class="card">
     <h2>1 · Pick a sensor</h2>
@@ -68,8 +69,8 @@
     <div class="readings" id="readings"></div>
     <div class="card">
       <h2 id="signalPanel" tabindex="-1">Live signal</h2>
-      <canvas id="chart" width="900" height="360" role="img" aria-label="Live sensor chart"></canvas>
-      <p id="chartLegend" class="wiring-note chartLegend">Temperature (°C) · Humidity (%RH)</p>
+      <div id="scope"></div><canvas id="chart" width="900" height="360" role="img" aria-label="Live sensor chart"></canvas>
+      <p id="probe"></p><p id="chartLegend" class="wiring-note chartLegend">Temperature (°C) · Humidity (%RH)</p>
       <div class="alarm" id="alarmBox">✓ All readings within safe range</div>
     </div>
     <div class="card" id="serialPanel">
@@ -117,6 +118,7 @@
     <p id="limits"></p><label for="alarmOp">Trigger when value is</label>
     <select id="alarmOp"><option value="gt">above threshold</option><option value="lt">below threshold</option></select>
 
+    <div id="bands"><label for="band" id="bandLabel"></label><input id="band" type="number" min="0" step="any" value="0"><p id="bandHint"></p></div>
     <div id="joint" hidden><label for="bright">AND light below (0–2000 lux)</label><input id="bright" type="number" min="0" max="2000" value="500" step="any"></div>
     <h2 style="margin-top:22px">4 · Generated Arduino code</h2>
     <pre id="code"></pre>
@@ -134,5 +136,6 @@
 <script src="js/sketch.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/bench.js"></script>
+<script src="js/studio.js"></script>
 <script src="js/demo.js"></script>
 </body></html>

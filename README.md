@@ -8,6 +8,13 @@ Built during Syntax Hacks 2026 (Dec 14, 2026 – Jan 17, 2027).
 
 ![PinLab showing live temperature and humidity during the heat wave](docs/lab.jpg)
 
+## PinLab 2.1
+
+- **Inspect a trace.** Click the chart to pause and read the nearest sample. Use the left and right arrows to move the cursor. A dash marks a gap. Select a 10, 30 or 60 second window. The report follows your selected view. CSV retains up to 120 samples.
+- **Control time.** Playback speeds range from 0.5× to 4×. Each step advances 0.5 simulation seconds. Pausing stops the clock and heat wave. Editing controls still previews new readings. Clear samples resets the clock and plot while preserving your settings. The serial pause button only freezes the text display.
+- **Reduce alarm chatter.** Set a threshold above 30 °C and hysteresis of 3 °C. After a reading above 30 °C, the alarm remains on until temperature drops to 27 °C or lower. Below-threshold rules reverse the direction. In joint mode the light condition must still hold. The generated sketch uses the same logic. Zero preserves the original behavior.
+- **Exchange projects.** Expand Experiment projects to save a named configuration locally or export JSON. Send this file to another user to import it. Loading replaces configuration and clears history. Scores, samples and fault attempts are excluded from project files. Import accepts PinLab v1 JSON up to 64 KiB.
+
 ## PinLab 2.0
 
 - **Interactive wiring** — drag a gold sensor terminal to a board contact or select each end by tap or keyboard. Clear the leads to start from scratch. Restore wiring loads the preset. Each mode remembers its own connections. Incorrect or missing leads suspend the affected experiment and sketch export. The drawing groups the available contacts for practice and does not reproduce the physical pin order.
@@ -69,6 +76,7 @@ flowchart TD
     Controls[Environment and sensor controls] --> Lab[lab.js rules and sampler]
     Demo[demo.js isolated session] --> Lab
     Sensors[sensors.js signals and wiring] --> Lab
+    Lab --> Studio[studio.js playback, measurement and projects]
     Lab --> Bench[bench.js wiring, faults and reports]
     Lab --> Chart[chart.js history and thresholds]
     Lab --> Export[sketch.js Arduino export]

@@ -10,9 +10,14 @@ function codeFor(){
 ${alarmLine}${active==='combo'?' (AND lux < '+$('bright').valueAsNumber+')':''}
 // GPIO 26 is a logic signal; use a suitable buzzer driver/module.
 const int BUZZER = 26;
+${band()?'bool alarmOn = false;':''}
 `;
   const joint=active==='combo';
   const luxLimit=$('bright').valueAsNumber;
+  const variable={light:'lux',dist:'dist',temp:'temp',hum:'hum'}[m];
+  const limit=band()?'(alarmOn ? '+(op==='>'?th-band():th+band())+' : '+th+')':th;
+  const condition=variable+' '+op+' '+limit+(joint?' && lux < '+luxLimit:'');
+  const output=band()?'alarmOn = '+condition+';\n  digitalWrite(BUZZER, alarmOn ? HIGH : LOW);':'digitalWrite(BUZZER, ('+condition+') ? HIGH : LOW);';
   const bodies={
 dht22:`#include <DHT.h>
 #define DHTPIN 4
@@ -22,12 +27,12 @@ void setup(){ Serial.begin(115200); dht.begin(); ${joint?"analogReadResolution(1
 void loop(){
   float temp = dht.readTemperature();
   float hum  = dht.readHumidity();
-  if (isnan(temp) || isnan(hum)) { Serial.println("DHT read failed"); digitalWrite(BUZZER, LOW); delay(2000); return; }
+  if (isnan(temp) || isnan(hum)) { Serial.println("DHT read failed"); ${band()?"alarmOn = false; ":""}digitalWrite(BUZZER, LOW); delay(2000); return; }
 ${joint?`  // Uncalibrated light estimate on ADC1
   float lux = analogRead(34) * (2000.0 / 4095.0);
   Serial.println(lux);
 `:''}  Serial.printf("Temp %.1f C  Hum %.0f %%\\n", temp, hum);
-  digitalWrite(BUZZER, (${m} ${op} ${th}${joint?' && lux < '+luxLimit:''}) ? HIGH : LOW);
+  ${output}
   delay(2000);
 }`,
 hcsr04:`#define TRIG 5
@@ -38,10 +43,10 @@ void loop(){
   digitalWrite(TRIG, HIGH); delayMicroseconds(10);
   digitalWrite(TRIG, LOW);
   long us = pulseIn(ECHO, HIGH, 30000);
-  if (us == 0) { Serial.println("No echo (measurement timeout)"); digitalWrite(BUZZER, LOW); delay(200); return; }
+  if (us == 0) { Serial.println("No echo (measurement timeout)"); ${band()?"alarmOn = false; ":""}digitalWrite(BUZZER, LOW); delay(200); return; }
   float dist = us * 0.0343 / 2.0;  // cm
   Serial.printf("Distance %.0f cm\\n", dist);
-  digitalWrite(BUZZER, (dist ${op} ${th}) ? HIGH : LOW);
+  ${output}
   delay(200);
 }`,
 ldr:`#define LDR_PIN 34  // ADC1
@@ -50,7 +55,7 @@ void loop(){
   int raw = analogRead(LDR_PIN);            // 0..4095
   float lux = raw / 4095.0 * 2000.0;        // rough estimate, calibrate for your module
   Serial.printf("Light %.0f lux (raw %d)\\n", lux, raw);
-  digitalWrite(BUZZER, (lux ${op} ${th}) ? HIGH : LOW);
+  ${output}
   delay(500);
 }`,
 pir:`#define PIR_PIN 27

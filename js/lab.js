@@ -10,7 +10,7 @@ const challenges=[
  ['Trigger temperature > 30 °C AND light < 500 lux','触发温度高于 30 °C 且光照低于 500 lux 的联合报警']
 ];
 const storageKey='pinlab:v2';
-let rules={},pins={},completed=challenges.map(()=>false),rows=[],paused=false,heatTimer,last;
+let rules={},pins={},completed=challenges.map(()=>false),rows=[],paused=false,last;
 function snapshot(){
   return {active,wireState,echoMissing,cables,rules,pins,completed,values:env.map(id=>$(id).value)};
 }
@@ -39,13 +39,17 @@ function rule(){
   return rules[active]??={metric,op:active==='hcsr04'?'lt':'gt',values:{...defaults},bright:500};
 }
 function validRule(){
-  return active==='pir'||($('alarmThreshold').value!==''&&$('alarmThreshold').validity.valid&&
+  const input=$('alarmThreshold'),b=band();
+  const release=input.valueAsNumber+(rule().op==='gt'?-b:b);
+  return active==='pir'||(b>=0&&release>=+input.min&&release<=+input.max&&$('alarmThreshold').value!==''&&$('alarmThreshold').validity.valid&&
     (active!=='combo'||($('bright').value!==''&&$('bright').validity.valid)));
 }
 function syncAlarm(){
   const r=rule(),allowed=metrics[active],metric=$('alarmMetric'),input=$('alarmThreshold');
   for(const o of metric.options)o.disabled=!allowed.includes(o.value);
   metric.disabled=input.disabled=$('alarmOp').disabled=!allowed.length;
+  $('bands').hidden=!allowed.length;
+  $('band').value=r.bands?.[r.metric]??0;
   $('joint').hidden=active!=='combo';
   metric.value=r.metric||'';
   $('alarmOp').value=r.op;
@@ -71,6 +75,7 @@ function diagnose(){
   if(wired()&&active==='dht22'&&+chosen===4)award(0);
 }
 function chooseSensor(id){
+  if(active!==id)held=false;
   active=id;renderSensors();renderWiring();renderWiringLab();syncAlarm();diagnose();refresh();
 }
 function setWireState(next){
@@ -101,10 +106,11 @@ function showTasks(){
   }));
 }
 function alarmState(r){
-  if(!wired()||wireBlocked()||echoTimeout()||!validRule())return false;
+  if(!wired()||wireBlocked()||echoTimeout()||!validRule())return held=false;
   if(active==='pir')return r.motion;
   const {metric,op}=rule(),th=$('alarmThreshold').valueAsNumber;
-  return (op==='gt'?r[metric]>th:r[metric]<th)&&(active!=='combo'||r.light<$('bright').valueAsNumber);
+  const edge=th+(held?(op==='gt'?-band():band()):0);
+  return held=(op==='gt'?r[metric]>edge:r[metric]<edge)&&(active!=='combo'||r.light<$('bright').valueAsNumber);
 }
 function display(r){
   $('tempVal').textContent=`(${$('envTemp').value} °C)`;
@@ -132,6 +138,11 @@ function display(r){
   else box.textContent=on?`⚠ ALARM: ${$('alarmMetric').value} ${$('alarmOp').value==='gt'?'above':'below'} ${$('alarmThreshold').valueAsNumber} — GPIO 26 alarm active`:'✓ Selected sensor is within the configured range';
   drawChart();
   if(chinese&&on&&active!=='pir')box.textContent='⚠ 报警 · '+$('alarmMetric').selectedOptions[0].textContent+(rule().op==='gt'?' > ':' < ')+$('alarmThreshold').value+' · GPIO 26';
+  if(on&&band()>0){
+    const rValue=r[rule().metric],threshold=$('alarmThreshold').valueAsNumber;
+    if(rule().op==='gt'?rValue<=threshold:rValue>=threshold)
+      box.textContent=tr('⚠ Alarm held · ','⚠ 回差保持报警 · ')+$('bandHint').textContent;
+  }
   if(on&&active==='combo')box.textContent+=' · lux < '+$('bright').value;
   if(on&&active==='hcsr04'&&rule().op==='lt'&&+rule().values.dist===50)award(2);
   if(on&&active==='combo'&&rule().op==='gt'&&+rule().values.temp===30&&+rule().bright===500)award(4);
@@ -139,10 +150,17 @@ function display(r){
   translate();
 }
 function refresh(){
-  last=readings();renderCode();display(last);persist();
+  bandHint();last=readings();renderCode();display(last);persist();
 }
 function sample(){
   t+=0.5;
+  if($('scenario').disabled){
+    heatStep++;
+    $('envTemp').value=Math.min(42,24+heatStep*1.2);
+    $('envHum').value=Math.max(25,55-heatStep*1.5);
+    if(heatStep>=16)stopHeat();
+    persist();
+  }
   if(Math.random()<.012)motionUntil=t+3;
   last=readings();
   const missing=k=>!wired()&&PLOTS_FOR[active].includes(k);
@@ -175,24 +193,20 @@ $('csv').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   a.download='pinlab.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
-$('alarmMetric').oninput=()=>{rule().metric=$('alarmMetric').value;syncAlarm();refresh();};
+$('alarmMetric').oninput=()=>{held=false;rule().metric=$('alarmMetric').value;syncAlarm();refresh();};
 for(const id of ['alarmOp','alarmThreshold','bright']){
   $(id).oninput=()=>{
     const r=rule();
-    r.op=$('alarmOp').value;r.values[r.metric]=$('alarmThreshold').value;r.bright=$('bright').value;
+    held=false;r.op=$('alarmOp').value;r.values[r.metric]=$('alarmThreshold').value;r.bright=$('bright').value;
     refresh();
   };
 }
 for(const id of env)$(id).oninput=refresh;
 $('motion').onclick=()=>{motionUntil=t+3;chooseSensor('pir');};
-function stopHeat(){clearInterval(heatTimer);$('scenario').disabled=false;}
+function stopHeat(){$('scenario').disabled=false;}
 $('scenario').onclick=()=>{
   if(!['dht22','combo'].includes(active))chooseSensor('dht22');
   $('scenario').disabled=true;
-  let step=0;
-  heatTimer=setInterval(()=>{
-    step++;$('envTemp').value=Math.min(42,24+step*1.2);$('envHum').value=Math.max(25,55-step*1.5);
-    refresh();if(step>=16)stopHeat();
-  },350);
+  heatStep=0;
 };
 window.addEventListener('resize',drawChart);

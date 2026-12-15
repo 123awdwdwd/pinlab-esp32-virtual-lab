@@ -88,3 +88,14 @@ h1 small{font-size:13px;color:var(--muted)}
  #report td{padding:3px 6px;border-bottom:1px solid #ccc}
  #report tr:first-child{background:#eff5f8;font-weight:bold}
 }
+#scope,.projectControls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0}
+#scope select,#scope button,.projectControls>*:not([hidden]){
+ width:auto;max-width:100%;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px;border-radius:8px
+}
+#scope button,#projects button,summary,#chart{cursor:pointer}
+#scope #run,#projects #saveProject{background:var(--accent);color:#04211d;font-weight:bold}
+#probe,#bandHint,#projectStatus{font-size:13px;color:#aabccc;margin:8px 0}
+#probe{color:#86e6da;font-variant-numeric:tabular-nums}
+#projects summary{font-size:14px;color:#9be7db}
+.projectControls #catalog{min-width:120px;max-width:240px}
+#chart{cursor:crosshair}

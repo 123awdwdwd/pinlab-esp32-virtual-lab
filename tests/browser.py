@@ -130,6 +130,43 @@ with sync_playwright() as p:
     js('buildReport()')
     assert js("document.querySelectorAll('#report svg,#report img,#report table').length===3")
     assert page.pdf(prefer_css_page_size=True).startswith(b'%PDF')
+    page.fill('#alarmThreshold','30')
+    page.fill('#band','3')
+    assert js('[31,29,27,29].map(temp=>alarmState({temp}))') == [True,True,False,False]
+    assert 'alarmOn ? 27 : 30' in page.inner_text('#code')
+    page.fill('#band','99')
+    assert page.is_disabled('#download')
+    page.fill('#band','3')
+    page.select_option('#speed','4')
+    page.clock.run_for(1000)
+    click('#run')
+    start = js('t')
+    assert start >= 4
+    page.clock.run_for(1000)
+    assert js('t') == start
+    click('#step')
+    assert js('t') == start+0.5
+    page.select_option('#span','10')
+    page.locator('#chart').click(position={'x':page.locator('#chart').bounding_box()['width']-18,'y':70})
+    assert '°C' in page.inner_text('#probe')
+    click('#projects summary')
+    page.fill('#projectName','Test project')
+    click('#saveProject')
+    assert js('library.length') == 1
+    with page.expect_download() as dl:
+        click('#exportProject')
+    raw = dl.value.path().read_bytes()
+    assert b'completed' not in raw
+    page.on('dialog',lambda dialog:dialog.accept())
+    page.fill('#alarmThreshold','35')
+    click('#openProject')
+    assert val('#alarmThreshold')=='30' and js('rows.length')==0
+    page.fill('#band','1')
+    page.set_input_files('#upload',{'name':'lab.json','mimeType':'application/json','buffer':raw})
+    page.wait_for_function("document.getElementById('band').value==='3'",polling=100)
+    page.set_input_files('#upload',{'name':'invalid.json','mimeType':'application/json','buffer':b'{}'})
+    page.wait_for_function("document.getElementById('projectStatus').textContent.includes('格式')",polling=100)
+    assert val('#band')=='3'
     assert not errors, errors
     browser.close()
     print('PASS rules, readings, isolation, faults, scoring, exports, persistence, languages and layout')

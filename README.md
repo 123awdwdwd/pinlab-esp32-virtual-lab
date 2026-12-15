@@ -6,7 +6,9 @@ Built during Syntax Hacks 2026 (Dec 14, 2026 – Jan 17, 2027).
 
 ## Try it
 
-Open the live demo link from the Devpost submission, or run it locally (below). Pick a sensor on the left, drag the environment sliders, and watch the readings, chart, and alarm react. Then copy or download the generated `.ino` sketch.
+Open the [live demo](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/) or run it locally (below). Pick a sensor on the left, drag the environment sliders, and watch the readings, chart, and alarm react. Then copy or download the generated `.ino` sketch.
+
+To try the wiring challenge, select **HC-SR04**. Compare the direct ECHO connection with one using a level shifter. A blocked connection pauses distance readings, alarms, and sketch export. Choose the correct connection, move the distance slider, and observe the alarm and sketch.
 
 ## Features
 

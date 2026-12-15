@@ -8,6 +8,12 @@ Built during Syntax Hacks 2026 (Dec 14, 2026 – Jan 17, 2027).
 
 ![PinLab showing live temperature and humidity during the heat wave](docs/lab.jpg)
 
+## PinLab 2.0
+
+- **Interactive wiring** — drag a gold sensor terminal to a board contact or select each end by tap or keyboard. Clear the leads to start from scratch. Restore wiring loads the preset. Each mode remembers its own connections. Incorrect or missing leads suspend the affected experiment and sketch export. The drawing groups the available contacts for practice and does not reproduce the physical pin order.
+- **Fault lab** — diagnose a separate simulated DHT22 using five samples at a time. Change the reference temperature to distinguish a broken line, interference, constant offset or frozen output. Select a diagnosis and repair, verify the response and review elapsed time and score. Wrong submissions cost 10 points each. This exercise does not affect the main task score.
+- **Report** — use Report → Print / PDF and choose Save as PDF in a compatible browser. The A4 layout includes the wiring (when enabled), chart, up to eight recent rows for the selected mode, alarm summary and latest completed fault exercise. History is limited to the last 120 samples across modes. The walkthrough above shows the earlier interface.
+
 ## Try it
 
 Open the [live demo](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/) or run it locally (below). Pick a sensor on the left, drag the environment sliders, and watch the readings, chart, and alarm react. Then copy or download the generated `.ino` sketch.
@@ -63,6 +69,7 @@ flowchart TD
     Controls[Environment and sensor controls] --> Lab[lab.js rules and sampler]
     Demo[demo.js isolated session] --> Lab
     Sensors[sensors.js signals and wiring] --> Lab
+    Lab --> Bench[bench.js wiring, faults and reports]
     Lab --> Chart[chart.js history and thresholds]
     Lab --> Export[sketch.js Arduino export]
     Lab --> Monitor[Serial monitor and CSV]

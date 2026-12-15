@@ -1,5 +1,5 @@
 function codeFor(){
-  if(wireBlocked())return null;
+  if(wireBlocked()||!wired())return null;
   const allowed=metrics[active];
   const m=allowed.includes($('alarmMetric').value)?$('alarmMetric').value:(allowed[0]||'motion');
   const th=$('alarmThreshold').valueAsNumber,op=$('alarmOp').value==='gt'?'>':'<';
@@ -65,7 +65,7 @@ void loop(){
 }
 function renderCode(){
   const code=codeFor(),valid=code!==null;
-  $('code').textContent=valid?code:(wireBlocked()?tr('Choose a valid ECHO connection to generate the sketch.','选择正确的 ECHO 接线后生成程序。'):tr('Enter a valid threshold to generate the sketch.','请输入有效阈值后生成程序。'));
+  $('code').textContent=valid?code:!wired()?tr('Correct the wiring first.','请先修复接线。'):(wireBlocked()?tr('Choose a valid ECHO connection to generate the sketch.','选择正确的 ECHO 接线后生成程序。'):tr('Enter a valid threshold to generate the sketch.','请输入有效阈值后生成程序。'));
   $('copy').disabled=!valid;$('download').disabled=!valid;$('copyStatus').textContent='';
 }
 $('copy').onclick=async()=>{

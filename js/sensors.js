@@ -45,16 +45,7 @@ function renderWiring(){
   };
   $('wiringNote').textContent=notes[s.id]+' GPIO 26 is an alarm logic output: use an appropriate driver/module rather than powering a buzzer directly from the pin.';
   if(chinese)$('wiringNote').textContent=cn[active]+' GPIO 26 仅输出报警逻辑，请使用驱动模块。';
-  const rows=s.pins.map((p,i)=>`<g><circle cx="150" cy="${69+i*37}" r="6" fill="${s.color}"/>
-    <text x="101" text-anchor="end" y="${74+i*37}" fill="#e6edf3" font-size="14">${p[0]}</text>
-    <path d="M156 ${69+i*37} C 230 ${69+i*37}, 250 ${69+i*37}, 320 ${69+i*37}" stroke="${s.color}" fill="none" stroke-width="2.5"/>
-    <circle cx="326" cy="${69+i*37}" r="6" fill="#e6edf3"/>
-    <text x="342" y="${74+i*37}" fill="#e6edf3" font-size="14">${p[1]}</text></g>`).join('');
-  $('wiring').innerHTML=`<svg width="520" height="230" viewBox="0 0 520 230">
-    <rect x="20" y="25" width="130" height="180" rx="14" fill="#1c2330" stroke="#2a3342"/>
-    <text x="85" y="48" text-anchor="middle" fill="#8b98a9" font-size="13">${s.name}</text>
-    <rect x="330" y="15" width="150" height="200" rx="14" fill="#10251f" stroke="#1f5c50"/>
-    <text x="405" y="40" text-anchor="middle" fill="#2dd4bf" font-size="14" font-weight="bold">ESP32</text>${rows}</svg>`;
+  board();
 }
 function readings(){
   const temp=+$('envTemp').value+Math.sin(t/9)*0.4+noise(.15);

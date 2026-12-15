@@ -8,7 +8,7 @@ function drawChart(){
   ctx.clearRect(0,0,W,H);
   ctx.font='12px system-ui';
   const keys=PLOTS_FOR[active], key=$('alarmMetric').value, raw=$('alarmThreshold').valueAsNumber;
-  const blocked=wireBlocked(), noEcho=echoTimeout();
+  const blocked=wireBlocked()||!wired(), noEcho=echoTimeout();
   const activeThreshold=keys.includes(key)&&validRule()&&!blocked&&!noEcho;
   const operator=$('alarmOp').value==='gt'?'>':'<';
   const labels=keys.map(k=>PLOTS[k].name+' ('+PLOTS[k].unit+')');

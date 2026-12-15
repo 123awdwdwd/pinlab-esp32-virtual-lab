@@ -101,6 +101,35 @@ with sync_playwright() as p:
             with page.expect_navigation():
                 click('#language')
     assert '温度' in page.inner_text('#readings')
+    page.set_default_timeout(8000)
+    click('#clear')
+    assert page.is_disabled('#download')
+    js('sample()')
+    assert js("history.temp.at(-1)===null && rows.at(-1)[8]==='NA'")
+    page.locator('#wiring [data-from="0"]').drag_to(page.locator('#wiring [data-to="0"]'))
+    assert js('links(active)[0]===0')
+    for src,dest in [(1,3),(2,7)]:
+        click(f'#wiring [data-from="{src}"]')
+        click(f'#wiring [data-to="{dest}"]')
+    assert page.is_disabled('#download')
+    page.reload()
+    assert js('links(active)') == [0,3,7]
+    click('#wiring [data-from="1"]')
+    click('#wiring [data-to="2"]')
+    assert page.is_enabled('#download')
+    for case in range(4):
+        js(f'() => {{const old=Math.random;Math.random=()=>{case/4};document.querySelector("#newCase").click();Math.random=old}}')
+        slider('testTemp', 32)
+        page.select_option('#cause',str(case))
+        page.select_option('#fix',str((case+1)%4))
+        click('#verify')
+        page.select_option('#fix',str(case))
+        click('#verify')
+        assert '90/100' in page.inner_text('#result')
+        assert page.inner_text('#trace').count('32 °C')==5
+    js('buildReport()')
+    assert js("document.querySelectorAll('#report svg,#report img,#report table').length===3")
+    assert page.pdf(prefer_css_page_size=True).startswith(b'%PDF')
     assert not errors, errors
     browser.close()
     print('PASS rules, readings, isolation, faults, scoring, exports, persistence, languages and layout')

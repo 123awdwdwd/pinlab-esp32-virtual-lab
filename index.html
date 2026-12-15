@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head><body>
 <header>
-  <div><h1>Pin<span>Lab</span></h1><div class="sub">Virtual ESP32 Sensor Lab — wire it, simulate it, ship the code.</div></div>
+  <div><h1>Pin<span>Lab</span> <small>2.0</small></h1><div class="sub">Virtual ESP32 Sensor Lab — wire it, simulate it, ship the code.</div></div>
   <div class="badge">No hardware needed · Runs 100% in your browser</div>
 <button id="language" class="ghost">中文</button></header>
 <section class="tour" aria-labelledby="tourTitle">
@@ -29,6 +29,7 @@
     </div>
   </div>
 </section>
+<nav id="shortcuts" class="tour"></nav>
 <main>
   <section class="card">
     <h2>1 · Pick a sensor</h2>
@@ -77,11 +78,28 @@
       <div class="row"><button class="ghost" id="pause">Pause display</button><button class="action" id="csv">Export CSV</button></div>
     </div>
     <div class="card" style="margin-top:16px">
-      <h2>Wiring — ESP32 DevKit</h2>
+      <h2 id="bench">Wiring — ESP32 DevKit</h2>
+      <p id="instructions" class="wiring-note"></p>
       <div class="board" id="wiring"></div>
+      <p id="wireStatus" role="status"></p>
+      <div class="row"><button class="ghost" id="clear"></button><button class="ghost" id="preset"></button></div>
       <label for="pin">Check a signal connection</label>
       <select id="pin"></select><p class="wiring-note" id="diagnosis" role="status"></p>
       <p id="wiringNote" class="wiring-note"></p>
+    </div>
+    <div class="card" id="trouble">
+      <h2 id="caseTitle"></h2>
+      <p id="brief" class="wiring-note"></p>
+      <button class="action" id="newCase"></button>
+      <div id="caseBody" hidden>
+        <label for="testTemp" id="testLabel"></label>
+        <input id="testTemp" type="range" min="10" max="40" value="23">
+        <pre id="trace"></pre>
+        <label for="cause" id="causeLabel"></label><select id="cause"></select>
+        <label for="fix" id="fixLabel"></label><select id="fix"></select>
+        <button class="ghost" id="verify"></button>
+        <p id="result" role="status"></p>
+      </div>
     </div>
   </section>
 
@@ -107,6 +125,7 @@
     <button class="ghost" id="download">Download .ino sketch</button>
   </section>
 </main>
+<article id="report"></article>
 <footer>Built for Syntax Hacks 2026 · Simulate first, solder later.</footer>
 
 <script src="js/language.js"></script>
@@ -114,5 +133,6 @@
 <script src="js/chart.js"></script>
 <script src="js/sketch.js"></script>
 <script src="js/lab.js"></script>
+<script src="js/bench.js"></script>
 <script src="js/demo.js"></script>
 </body></html>

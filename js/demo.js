@@ -18,7 +18,7 @@ function beginTour(){
   if(!tourSaved)tourSaved={state:structuredClone(snapshot()),t,history,rows,motionUntil,paused,serial:$('serial').textContent};
   rows=[];history={temp:[],hum:[],light:[],dist:[],motion:[]};t=motionUntil=0;
   paused=false;$('pause').textContent='Pause display';serial();
-  rules={};pins={};wireState='untried';echoMissing=false;tourStep=0;
+  cables={};rules={};pins={};wireState='untried';echoMissing=false;tourStep=0;
   $('envDist').value=86;chooseSensor('hcsr04');
   $('tourPanel').hidden=false;$('tourStart').hidden=true;tourView();translate();$('tourNext').focus();
 }

@@ -12,7 +12,7 @@ const challenges=[
 const storageKey='pinlab:v2';
 let rules={},pins={},completed=challenges.map(()=>false),rows=[],paused=false,heatTimer,last;
 function snapshot(){
-  return {active,wireState,echoMissing,rules,pins,completed,values:env.map(id=>$(id).value)};
+  return {active,wireState,echoMissing,cables,rules,pins,completed,values:env.map(id=>$(id).value)};
 }
 function persist(){
   if(tourSaved)return;
@@ -24,6 +24,7 @@ function persist(){
 function restore(data){
   if(!data||!Object.hasOwn(metrics,data.active)||!Array.isArray(data.values))return;
   active=data.active;
+  cables=data.cables||{};
   wireState=['correct','wrong'].includes(data.wireState)?data.wireState:'untried';
   echoMissing=wireState==='correct'&&data.echoMissing===true;
   rules=data.rules||{};pins=data.pins||{};
@@ -32,7 +33,7 @@ function restore(data){
 }
 function wireBlocked(){return active==='hcsr04'&&wireState!=='correct';}
 function echoTimeout(){return active==='hcsr04'&&echoMissing&&!wireBlocked();}
-function distanceValid(){return wireState==='correct'&&!echoMissing;}
+function distanceValid(){return wireState==='correct'&&!echoMissing&&wired('hcsr04');}
 function rule(){
   const metric=metrics[active][0];
   return rules[active]??={metric,op:active==='hcsr04'?'lt':'gt',values:{...defaults},bright:500};
@@ -64,10 +65,10 @@ function diagnose(){
   const wrong=chosen&&+chosen!==pin;
   out.style.color=wrong?'#fca5a5':'#a2f5e7';
   out.textContent=wireBlocked()?tr('Resolve the ECHO voltage first.','请先解决 ECHO 电压问题。'):
-    !chosen?tr('Practice only. The simulation uses the diagram above.','接线练习，模拟器按上图运行。'):
+    !chosen?tr('Separate pin quiz. Use the gold terminals to rewire.','独立引脚练习。请用上方金色端子更改实际仿真接线。'):
     wrong?signal+tr(' mismatch. ',' 接错。')+(+chosen===26?tr('GPIO 26 is reserved for alarms. ','GPIO 26 已用于报警。 '):'')+
       tr('The sketch expects GPIO ','程序指定的是 GPIO ')+pin:tr('✓ Matches the sketch','✓ 与程序一致');
-  if(active==='dht22'&&+chosen===4)award(0);
+  if(wired()&&active==='dht22'&&+chosen===4)award(0);
 }
 function chooseSensor(id){
   active=id;renderSensors();renderWiring();renderWiringLab();syncAlarm();diagnose();refresh();
@@ -76,7 +77,7 @@ function setWireState(next){
   wireState=next;
   if(next!=='correct')echoMissing=false;
   else award(1);
-  renderWiringLab();diagnose();refresh();
+  renderWiringLab();board();diagnose();refresh();
 }
 $('wireDirect').onclick=()=>setWireState('wrong');
 $('wireShift').onclick=()=>setWireState('correct');
@@ -100,7 +101,7 @@ function showTasks(){
   }));
 }
 function alarmState(r){
-  if(wireBlocked()||echoTimeout()||!validRule())return false;
+  if(!wired()||wireBlocked()||echoTimeout()||!validRule())return false;
   if(active==='pir')return r.motion;
   const {metric,op}=rule(),th=$('alarmThreshold').valueAsNumber;
   return (op==='gt'?r[metric]>th:r[metric]<th)&&(active!=='combo'||r.light<$('bright').valueAsNumber);
@@ -117,7 +118,14 @@ function display(r){
    +`<div class="reading" style="display:none"></div>`;
   const on=alarmState(r),box=$('alarmBox');
   box.className='alarm'+(on?' on':'');
-  if(wireBlocked()){box.className='alarm';box.textContent='Distance and alarm paused until the ECHO connection is valid.';}
+  if(!wired()&&!wireBlocked()){
+    box.className='alarm fault';box.textContent=tr('Check the wiring. Sampling and export paused.','请检查接线，当前实验暂停采样和导出。');
+    for(const k of PLOTS_FOR[active]){
+      const tile=$('readings').children[['temp','hum','light','dist'].indexOf(k)];
+      if(tile)tile.querySelector('.value').textContent='—';
+    }
+  }
+  else if(wireBlocked()){box.className='alarm';box.textContent='Distance and alarm paused until the ECHO connection is valid.';}
   else if(echoTimeout()){box.className='alarm fault';box.textContent='⚠ Measurement timeout: no echo received. There is no distance reading; the distance alarm was not evaluated.';}
   else if(active==='pir')box.textContent=on?'⚠ Motion detected · GPIO 26 alarm active':'✓ No motion · PIR alarm off';
   else if(!validRule())box.textContent='Enter a valid alarm threshold to enable the alarm and export code.';
@@ -137,14 +145,16 @@ function sample(){
   t+=0.5;
   if(Math.random()<.012)motionUntil=t+3;
   last=readings();
+  const missing=k=>!wired()&&PLOTS_FOR[active].includes(k);
   for(const k of Object.keys(history)){
-    history[k].push(k==='dist'&&!distanceValid()?null:Number(last[k]));
+    history[k].push(missing(k)||(k==='dist'&&!distanceValid())?null:Number(last[k]));
     if(history[k].length>120)history[k].shift();
   }
-  const status=wireState!=='correct'?'blocked':echoMissing?'timeout':'ok';
-  rows.push([t,active,last.temp.toFixed(2),last.hum.toFixed(2),last.light.toFixed(1),
-    distanceValid()?last.dist.toFixed(2):'',status,+last.motion,
-    wireBlocked()||echoTimeout()||!validRule()?'NA':+alarmState(last)]);
+  const status=!wired('hcsr04')||wireState!=='correct'?'blocked':echoMissing?'timeout':'ok';
+  const value=(k,d)=>missing(k)?'':last[k].toFixed(d);
+  rows.push([t,active,value('temp',2),value('hum',2),value('light',1),
+    distanceValid()?last.dist.toFixed(2):'',status,missing('motion')?'':+last.motion,
+    !wired()||wireBlocked()||echoTimeout()||!validRule()?'NA':+alarmState(last)]);
   if(rows.length>120)rows.shift();
   if(!paused)serial();
   display(last);

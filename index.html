@@ -4,59 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PinLab — Virtual ESP32 Sensor Lab</title>
-<style>
-:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--line:#2a3342;--text:#e6edf3;--muted:#8b98a9;--accent:#2dd4bf;--amber:#fbbf24;--red:#f87171;--blue:#60a5fa}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0d1117,#12202a)}
-h1{margin:0;font-size:26px;letter-spacing:.2px}h1 span{color:var(--accent)}
-.sub{color:var(--muted);margin-top:4px;font-size:14px}
-.badge{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:13px;background:var(--panel)}
-main{display:grid;grid-template-columns:300px 1fr 340px;gap:16px;padding:16px;max-width:1600px;margin:auto}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
-.card h2{font-size:15px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.sensor{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;cursor:pointer}
-.sensor.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.sensor b{display:block}.sensor small{color:var(--muted)}
-.dot{width:12px;height:12px;border-radius:50%;flex:none}
-label{display:block;color:var(--muted);font-size:13px;margin:14px 0 6px}
-input[type=range]{width:100%;accent-color:var(--accent)}
-select,input[type=number]{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px}
-.readings{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-.reading{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
-.reading .name{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.07em}
-.reading .value{font-size:30px;font-weight:700;margin-top:6px}.reading .unit{font-size:14px;color:var(--muted)}
-canvas{width:100%;height:320px;display:block;background:#0a0f16;border-radius:12px}
-.board{display:flex;justify-content:center;padding:8px 0}.board svg{width:100%;max-width:520px;height:auto}.wiring-note{font-size:14px;line-height:1.5;color:var(--muted)}main>*{min-width:0}.readings{grid-template-columns:repeat(4,minmax(0,1fr))}button:disabled{opacity:.55;cursor:not-allowed}@media(max-width:480px){header{padding:14px;gap:10px;align-items:flex-start;flex-direction:column}.reading .value{font-size:23px}}
-.alarm{border-radius:12px;padding:12px;margin-top:12px;background:#12302b;border:1px solid #1f5c50}
-.alarm.on{background:#3a1717;border-color:#7f2d2d;color:#fecaca}
-pre{background:#0a0f16;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;height:430px;font-size:12.5px;line-height:1.55;color:#c9e7ff}
-button.action{background:var(--accent);color:#04211d;border:0;border-radius:10px;padding:11px 14px;font-weight:700;cursor:pointer;width:100%}
-button.ghost{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer;width:100%;margin-top:8px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px}
-@media(max-width:1100px){main{grid-template-columns:1fr}.readings{grid-template-columns:repeat(2,1fr)}}
-.lab-card{margin-bottom:16px;border-color:#39515b}.lab-card h2{color:#e6edf3}.lab-card p{color:#a8b7c4;line-height:1.55;margin:8px 0}.wire-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wire-options button{background:#202b39;color:#e6edf3;border:1px solid #476174;border-radius:9px;padding:10px;text-align:left;cursor:pointer}.wire-options button[aria-pressed=true]{border-color:#2dd4bf}.wire-options button:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}.lab-card #wireFeedback{padding:10px 12px;border-left:3px solid #617e91;background:#1b2733;color:#e6edf3;margin-bottom:0}.lab-card #wireFeedback[data-state=wrong]{border-color:#f87171;color:#fecaca}.lab-card #wireFeedback[data-state=correct]{border-color:#2dd4bf;color:#a2f5e7}[hidden]{display:none!important}@media(max-width:480px){.wire-options{grid-template-columns:1fr}}
-.alarm.fault{background:#2e2511;border-color:#786028;color:#fde68a}.echo-control{max-width:350px}.echo-control[aria-pressed=true]{border-color:#fbbf24;color:#fde68a}.echo-note{font-size:.875rem}
-.chartLegend{margin:8px 0 0;line-height:1.35;font-variant-numeric:tabular-nums}
-.tour{max-width:1568px;margin:16px auto 0;padding:0 16px}
-.tour-shell{background:#131e25;border:1px solid #2b4f50;border-radius:14px;padding:13px 16px}
-.tour-intro,.tour-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.tour-intro p,.tour-panel p{margin:4px 0;color:#b6c5cf;font-size:.9rem;line-height:1.45}
-.tour h2{font-size:1.05rem;margin:0}.tour button{padding:9px 13px;border-radius:8px;font:inherit;font-size:.875rem;font-weight:700;cursor:pointer}
-.tour-primary{background:#2dd4bf;border:1px solid #2dd4bf;color:#04211d}
-.tour-secondary{border:1px solid #506676;color:#e6edf3;background:transparent}
-.tour button:focus-visible,.tour a:focus-visible{outline:2px solid #e6edf3;outline-offset:3px}
-.tour-panel{padding-top:12px;border-top:1px solid #2b4f50;margin-top:12px}
-.tour-actions{justify-content:flex-start;margin-top:10px}.tour-stamp{color:#82e1d5;font-size:.85rem}
-.tour a{color:#82e1d5;font-size:.875rem}.tour p.tour-evidence{color:#f7e3a4}
-@media(max-width:480px){.tour-intro .tour-primary{width:100%}.tour-shell{padding:11px 13px}}
-</style>
-</head>
-<body>
+<link rel="stylesheet" href="style.css">
+</head><body>
 <header>
   <div><h1>Pin<span>Lab</span></h1><div class="sub">Virtual ESP32 Sensor Lab — wire it, simulate it, ship the code.</div></div>
   <div class="badge">No hardware needed · Runs 100% in your browser</div>
-</header>
+<button id="language" class="ghost">中文</button></header>
 <section class="tour" aria-labelledby="tourTitle">
   <div class="tour-shell">
     <div class="tour-intro">
@@ -81,15 +34,20 @@ footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px
     <h2>1 · Pick a sensor</h2>
     <div id="sensors"></div>
     <h2 style="margin-top:20px">2 · Environment</h2>
-    <label>Room temperature <span id="tempVal"></span></label>
+    <label for="envTemp">Room temperature <span id="tempVal"></span></label>
     <input id="envTemp" type="range" min="-5" max="45" step="0.5" value="24">
-    <label>Humidity <span id="humVal"></span></label>
+    <label for="envHum">Humidity <span id="humVal"></span></label>
     <input id="envHum" type="range" min="10" max="95" step="1" value="55">
-    <label>Ambient light <span id="lightVal"></span></label>
+    <label for="envLight">Ambient light <span id="lightVal"></span></label>
     <input id="envLight" type="range" min="0" max="2000" step="10" value="650">
-    <label>Obstacle distance <span id="distVal"></span></label>
+    <label for="envDist">Obstacle distance <span id="distVal"></span></label>
     <input id="envDist" type="range" min="2" max="300" step="1" value="86">
     <button class="ghost" id="scenario">▶ Run heat-wave scenario</button>
+    <button class="ghost" id="motion">Trigger motion · 3 s</button>
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <h2><span id="score"></span>Lab tasks</h2>
+    <ol id="tasks"></ol>
+    <span id="saved" role="status"></span>
   </section>
 
   <section>
@@ -113,9 +71,16 @@ footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px
       <p id="chartLegend" class="wiring-note chartLegend">Temperature (°C) · Humidity (%RH)</p>
       <div class="alarm" id="alarmBox">✓ All readings within safe range</div>
     </div>
+    <div class="card" id="serialPanel">
+      <h2>Serial monitor · 2 Hz</h2>
+      <pre id="serial" tabindex="0"></pre>
+      <div class="row"><button class="ghost" id="pause">Pause display</button><button class="action" id="csv">Export CSV</button></div>
+    </div>
     <div class="card" style="margin-top:16px">
       <h2>Wiring — ESP32 DevKit</h2>
       <div class="board" id="wiring"></div>
+      <label for="pin">Check a signal connection</label>
+      <select id="pin"></select><p class="wiring-note" id="diagnosis" role="status"></p>
       <p id="wiringNote" class="wiring-note"></p>
     </div>
   </section>
@@ -123,7 +88,7 @@ footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px
   <section class="card">
     <h2>3 · Alarm rule</h2>
     <div class="row">
-      <select id="alarmMetric">
+      <select id="alarmMetric" aria-label="Alarm metric">
         <option value="temp">Temperature °C</option>
         <option value="hum">Humidity %RH</option>
         <option value="light">Light lux</option>
@@ -131,9 +96,10 @@ footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px
       </select>
       <input id="alarmThreshold" aria-label="Alarm threshold" type="number" value="30" step="any">
     </div>
-    <label>Trigger when value is</label>
+    <p id="limits"></p><label for="alarmOp">Trigger when value is</label>
     <select id="alarmOp"><option value="gt">above threshold</option><option value="lt">below threshold</option></select>
 
+    <div id="joint" hidden><label for="bright">AND light below (0–2000 lux)</label><input id="bright" type="number" min="0" max="2000" value="500" step="any"></div>
     <h2 style="margin-top:22px">4 · Generated Arduino code</h2>
     <pre id="code"></pre>
     <p id="copyStatus" class="wiring-note" role="status"></p>
@@ -143,303 +109,10 @@ footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px
 </main>
 <footer>Built for Syntax Hacks 2026 · Simulate first, solder later.</footer>
 
-<script>
-const SENSORS=[
- {id:'dht22',name:'DHT22',desc:'Temperature + humidity · GPIO 4',color:'#2dd4bf',pins:[['VCC','3V3'],['DATA','GPIO 4'],['GND','GND']]},
- {id:'hcsr04',name:'HC-SR04',desc:'Ultrasonic distance · GPIO 5 / 18',color:'#60a5fa',pins:[['VCC','5V'],['TRIG','GPIO 5'],['ECHO','Shift → GPIO 18'],['GND','GND']]},
- {id:'ldr',name:'LDR Module',desc:'Ambient light · GPIO 34 (ADC)',color:'#fbbf24',pins:[['VCC','3V3'],['AO','GPIO 34'],['GND','GND']]},
- {id:'pir',name:'PIR HC-SR501',desc:'Motion detection · GPIO 27',color:'#f87171',pins:[['VCC','5V'],['OUT','GPIO 27'],['GND','GND']]}
-];
-let active='dht22', t=0, history={temp:[],hum:[],light:[],dist:[],motion:[]}, motionUntil=0, wireState='untried', echoMissing=false;
-const $=id=>document.getElementById(id);
-const noise=a=>(Math.random()-.5)*2*a;
-
-function renderSensors(){
-  $('sensors').innerHTML=SENSORS.map(s=>`<button class="sensor ${s.id===active?'active':''}" data-id="${s.id}">
-    <span class="dot" style="background:${s.color}"></span><span><b>${s.name}</b><small>${s.desc}</small></span></button>`).join('');
-  document.querySelectorAll('.sensor').forEach(b=>b.onclick=()=>{chooseSensor(b.dataset.id);});
-}
-function chooseSensor(id){
-  active=id;renderSensors();renderWiring();syncAlarm();renderWiringLab();renderCode();drawChart();
-}
-// Each sensor can only alarm on metrics it actually measures; keep the
-// rule (and the generated sketch) honest about that.
-const ALARM_FOR={dht22:['temp','hum'],hcsr04:['dist'],ldr:['light'],pir:[]};
-const ALARM_DEFAULT={temp:30,hum:70,light:1000,dist:50};
-function syncAlarm(){
-  const allowed=ALARM_FOR[active],metric=$('alarmMetric');
-  [...metric.options].forEach(o=>o.disabled=!allowed.includes(o.value));
-  if(allowed.length&&!allowed.includes(metric.value)){
-    metric.value=allowed[0];
-    $('alarmThreshold').value=ALARM_DEFAULT[allowed[0]];
-  }
-  const noRule=!allowed.length;
-  metric.disabled=noRule;$('alarmThreshold').disabled=noRule;$('alarmOp').disabled=noRule;
-}
-function wireBlocked(){return active==='hcsr04' && wireState!=='correct';}
-function echoTimeout(){return active==='hcsr04' && !wireBlocked() && echoMissing;}
-function renderWiringLab(){
-  $('wiringLab').hidden=active!=='hcsr04';
-  $('envDist').disabled=wireBlocked()||echoTimeout();
-  $('echoControls').hidden=active!=='hcsr04'||wireBlocked();
-  $('echoToggle').setAttribute('aria-pressed',String(echoMissing));
-  $('echoToggle').textContent=echoMissing?'Restore echo':'Simulate no echo';
-  $('wireDirect').setAttribute('aria-pressed',String(wireState==='wrong'));
-  $('wireShift').setAttribute('aria-pressed',String(wireState==='correct'));
-  const feedback=$('wireFeedback');
-  feedback.dataset.state=wireState;
-  feedback.textContent={
-    untried:'Choose a connection to unlock distance readings and sketch export.',
-    wrong:'Blocked: the 5 V ECHO output exceeds the ESP32 GPIO rating. Use a level shifter before GPIO 18 and share ground.',
-    correct:'Connection accepted. Change Obstacle distance to see the reading and alarm react, then download the sketch.'
-  }[wireState];
-  $('wiring').hidden=wireBlocked();
-  $('wiringNote').hidden=wireBlocked();
-}
-function setWireState(next){
-  if(active!=='hcsr04')return;
-  wireState=next;
-  if(next!=='correct')echoMissing=false;
-  renderWiringLab();renderCode();drawChart();
-}
-$('wireDirect').onclick=()=>setWireState('wrong');
-$('wireShift').onclick=()=>setWireState('correct');
-$('echoToggle').onclick=()=>{
-  if(active!=='hcsr04'||wireBlocked())return;
-  echoMissing=!echoMissing;
-  renderWiringLab();drawChart();
-};
-function renderWiring(){
-  const s=SENSORS.find(x=>x.id===active);
-  const notes={
-    dht22:'For a bare DHT22, add a DATA-to-3.3 V pull-up per its datasheet (typically 4.7–10 kΩ); modules may already include it.',
-    hcsr04:'Do not connect ECHO directly: it outputs 5 V. Use a 5 V-to-3.3 V unidirectional level shifter on ECHO before GPIO 18, with a shared ground. Verify your module and board pinout.',
-    ldr:'Power only a 3.3 V-compatible module at 3.3 V and verify that AO stays in the board’s allowed input range; the lux estimate is not calibrated.',
-    pir:'Check the module’s power requirements and verify OUT is 3.3 V logic before wiring it to GPIO 27.'
-  };
-  $('wiringNote').textContent=notes[s.id]+' GPIO 26 is an alarm logic output: use an appropriate driver/module rather than powering a buzzer directly from the pin.';
-  const rows=s.pins.map((p,i)=>`<g><circle cx="150" cy="${52+i*42}" r="6" fill="${s.color}"/>
-    <text x="166" y="${57+i*42}" fill="#e6edf3" font-size="14">${p[0]}</text>
-    <path d="M156 ${52+i*42} C 230 ${52+i*42}, 250 ${52+i*42}, 320 ${52+i*42}" stroke="${s.color}" fill="none" stroke-width="2.5"/>
-    <circle cx="326" cy="${52+i*42}" r="6" fill="#e6edf3"/>
-    <text x="342" y="${57+i*42}" fill="#e6edf3" font-size="14">${p[1]}</text></g>`).join('');
-  $('wiring').innerHTML=`<svg width="520" height="230" viewBox="0 0 520 230">
-    <rect x="20" y="25" width="130" height="180" rx="14" fill="#1c2330" stroke="#2a3342"/>
-    <text x="85" y="48" text-anchor="middle" fill="#8b98a9" font-size="13">${s.name}</text>
-    <rect x="330" y="15" width="150" height="200" rx="14" fill="#10251f" stroke="#1f5c50"/>
-    <text x="405" y="40" text-anchor="middle" fill="#2dd4bf" font-size="14" font-weight="bold">ESP32</text>${rows}</svg>`;
-}
-function readings(){
-  const temp=+$('envTemp').value+Math.sin(t/9)*0.4+noise(.15);
-  const hum=Math.min(99,Math.max(1,+$('envHum').value+Math.cos(t/11)*1.5+noise(.6)));
-  const light=Math.max(0,+$('envLight').value*(1+Math.sin(t/7)*.05)+noise(12));
-  const dist=Math.max(2,+$('envDist').value+noise(1.2));
-  if(Math.random()<.012) motionUntil=t+3;
-  return {temp,hum,light,dist,motion:t<motionUntil};
-}
-const PLOTS={
-  temp:{name:'Temperature',unit:'°C',color:'#2dd4bf',min:-10,max:50},
-  hum:{name:'Humidity',unit:'%RH',color:'#60a5fa',min:0,max:100},
-  light:{name:'Light (estimated)',unit:'lux',color:'#fbbf24',min:0,max:2200},
-  dist:{name:'Distance',unit:'cm',color:'#60a5fa',min:0,max:320},
-  motion:{name:'Motion',unit:'state',color:'#f87171',min:0,max:1}
-};
-const PLOTS_FOR={dht22:['temp','hum'],hcsr04:['dist'],ldr:['light'],pir:['motion']};
-function drawChart(){
-  const c=$('chart'),ctx=c.getContext('2d');
-  if(!ctx)return;
-  const rect=c.getBoundingClientRect(), W=rect.width || 600, H=rect.height || 320;
-  const ratio=Math.min(window.devicePixelRatio||1,2), bw=Math.round(W*ratio),bh=Math.round(H*ratio);
-  if(c.width!==bw||c.height!==bh){c.width=bw;c.height=bh;}
-  ctx.setTransform(ratio,0,0,ratio,0,0);
-  ctx.clearRect(0,0,W,H);
-  ctx.font='12px system-ui';
-  const keys=PLOTS_FOR[active], key=$('alarmMetric').value, raw=$('alarmThreshold').valueAsNumber;
-  const blocked=wireBlocked(), noEcho=echoTimeout();
-  const activeThreshold=keys.includes(key)&&Number.isFinite(raw)&&!blocked&&!noEcho;
-  const operator=$('alarmOp').value==='gt'?'>':'<';
-  const labels=keys.map(k=>PLOTS[k].name+' ('+PLOTS[k].unit+')');
-  const outside=activeThreshold&&(raw<PLOTS[key].min||raw>PLOTS[key].max);
-  let status=blocked?'Awaiting valid wiring':noEcho?'No echo: gap in distance data':active==='pir'?'Alarm when motion is detected':!activeThreshold?'No valid alarm threshold':('Alarm '+PLOTS[key].name+' '+operator+' '+raw+' '+PLOTS[key].unit+(outside?' (outside chart range)':''));
-  const summary=labels.join(' · ')+' | '+status;
-  const legend=$('chartLegend');
-  if(legend.textContent!==summary){legend.textContent=summary;c.setAttribute('aria-label',summary);}
-  const x0=58,x1=Math.max(x0+5,W-17),bottom=H-23,pitch=(bottom-9)/keys.length;
-  function line(x,y,x2,y2){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();}
-  function xf(i,n){return x1-(n-1-i)/119*(x1-x0);}
-  keys.forEach((k,ix)=>{
-    const spec=PLOTS[k], up=9+ix*pitch+22, down=9+(ix+1)*pitch-8;
-    const y=v=>down-(v-spec.min)/(spec.max-spec.min)*(down-up);
-    ctx.textAlign='left';ctx.fillStyle=spec.color;ctx.fillText(labels[ix],x0,up-9);
-    const ticks=k==='motion'?[0,1]:[spec.min,(spec.min+spec.max)/2,spec.max];
-    ctx.textAlign='right';ctx.lineWidth=1;
-    ticks.forEach(v=>{ctx.strokeStyle='#263347';line(x0,y(v),x1,y(v));ctx.fillStyle='#a8b7c4';ctx.fillText(k==='motion'?(v?'Motion':'Idle'):String(v),x0-7,y(v)+4);});
-    if(activeThreshold&&key===k&&!outside){
-      ctx.strokeStyle='#fbbf24';ctx.setLineDash([5,4]);line(x0,y(raw),x1,y(raw));ctx.setLineDash([]);
-      ctx.fillStyle='#fcd86c';ctx.fillText(operator+' '+raw+' '+spec.unit,x1-3,Math.min(down-3,Math.max(up+13,y(raw)-4)));
-    }
-    const data=history[k];ctx.save();ctx.beginPath();ctx.rect(x0-1,up-1,x1-x0+2,down-up+2);ctx.clip();
-    ctx.strokeStyle=spec.color;ctx.lineWidth=2;ctx.beginPath();let prev=null;
-    data.forEach((v,i)=>{
-      if(v===null){prev=null;return;}
-      const x=xf(i,data.length),yy=y(v);
-      if(prev===null)ctx.moveTo(x,yy);
-      else {if(k==='motion')ctx.lineTo(x,y(prev));ctx.lineTo(x,yy);}
-      prev=v;
-    });ctx.stroke();ctx.restore();
-  });
-  ctx.textAlign='left';ctx.fillStyle='#a8b7c4';ctx.fillText('−60 s',x0,H-7);
-  ctx.textAlign='center';ctx.fillText('−30 s',(x0+x1)/2,H-7);
-  ctx.textAlign='right';ctx.fillText('Now',x1,H-7);
-}
-function alarmState(r){
-  if(wireBlocked()||echoTimeout())return false;
-  if(active==='pir')return r.motion;
-  const m=$('alarmMetric').value,th=$('alarmThreshold').valueAsNumber,op=$('alarmOp').value;
-  return Number.isFinite(th) && ALARM_FOR[active].includes(m) && (op==='gt'?r[m]>th:r[m]<th);
-}
-function tick(){
-  t+=0.5;const r=readings();
-  ['temp','hum','light','dist','motion'].forEach(k=>{history[k].push(k==='motion'?Number(r.motion):k==='dist'&&(wireBlocked()||echoTimeout())?null:r[k]);if(history[k].length>120)history[k].shift();});
-  $('tempVal').textContent=`(${$('envTemp').value} °C)`;
-  $('humVal').textContent=`(${$('envHum').value} %RH)`;
-  $('lightVal').textContent=`(${$('envLight').value} lux)`;
-  $('distVal').textContent=`(${$('envDist').value} cm)`;
-  $('readings').innerHTML=[
-    ['Temperature',r.temp.toFixed(1),'°C'],['Humidity',r.hum.toFixed(0),'%RH'],
-    ['Light',Math.round(r.light),'lux'],['Distance',wireBlocked()||echoTimeout()?'—':r.dist.toFixed(0),echoTimeout()?'timeout':wireBlocked()?'':'cm']
-  ].map(x=>`<div class="reading"><div class="name">${x[0]}</div><div class="value">${x[1]} <span class="unit">${x[2]}</span></div></div>`).join('')
-   +`<div class="reading" style="display:none"></div>`;
-  const on=alarmState(r),box=$('alarmBox');
-  box.className='alarm'+(on?' on':'');
-  if(wireBlocked()){box.className='alarm';box.textContent='Distance and alarm paused until the ECHO connection is valid.';}
-  else if(echoTimeout()){box.className='alarm fault';box.textContent='⚠ Measurement timeout: no echo received. There is no distance reading; the distance alarm was not evaluated.';}
-  else if(active==='pir')box.textContent=on?'⚠ Motion detected · GPIO 26 alarm active':'✓ No motion · PIR alarm off';
-  else if(!Number.isFinite($('alarmThreshold').valueAsNumber))box.textContent='Enter a valid alarm threshold to enable the alarm and export code.';
-  else box.textContent=on?`⚠ ALARM: ${$('alarmMetric').value} ${$('alarmOp').value==='gt'?'above':'below'} ${$('alarmThreshold').valueAsNumber} — GPIO 26 alarm active`:'✓ Selected sensor is within the configured range';
-  drawChart();
-}
-function codeFor(){
-  if(wireBlocked())return null;
-  const allowed=ALARM_FOR[active];
-  const m=allowed.includes($('alarmMetric').value)?$('alarmMetric').value:(allowed[0]||'motion');
-  const th=$('alarmThreshold').valueAsNumber,op=$('alarmOp').value==='gt'?'>':'<';
-  if(m!=='motion'&&!Number.isFinite(th))return null;
-  const alarmLine=m==='motion'?'// Alarm: motion detected  ->  buzzer on GPIO 26'
-                              :`// Alarm: ${m} ${op} ${th}  ->  buzzer on GPIO 26`;
-  const head=`// PinLab generated sketch — ${SENSORS.find(s=>s.id===active).name} on ESP32
-${alarmLine}
-// GPIO 26 is a logic signal; use a suitable buzzer driver/module.
-const int BUZZER = 26;
-`;
-  const bodies={
-dht22:`#include <DHT.h>
-#define DHTPIN 4
-#define DHTTYPE DHT22
-DHT dht(DHTPIN, DHTTYPE);
-void setup(){ Serial.begin(115200); dht.begin(); pinMode(BUZZER, OUTPUT); }
-void loop(){
-  float temp = dht.readTemperature();
-  float hum  = dht.readHumidity();
-  if (isnan(temp) || isnan(hum)) { Serial.println("DHT read failed"); digitalWrite(BUZZER, LOW); delay(2000); return; }
-  Serial.printf("Temp %.1f C  Hum %.0f %%\\n", temp, hum);
-  digitalWrite(BUZZER, (${m==='temp'?'temp':m==='hum'?'hum':'temp'} ${op} ${th}) ? HIGH : LOW);
-  delay(2000);
-}`,
-hcsr04:`#define TRIG 5
-#define ECHO 18  // HC-SR04 ECHO is 5 V: level-shift to 3.3 V first.
-void setup(){ Serial.begin(115200); pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT); pinMode(BUZZER, OUTPUT); }
-void loop(){
-  digitalWrite(TRIG, LOW); delayMicroseconds(2);
-  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
-  digitalWrite(TRIG, LOW);
-  long us = pulseIn(ECHO, HIGH, 30000);
-  if (us == 0) { Serial.println("No echo (measurement timeout)"); digitalWrite(BUZZER, LOW); delay(200); return; }
-  float dist = us * 0.0343 / 2.0;  // cm
-  Serial.printf("Distance %.0f cm\\n", dist);
-  digitalWrite(BUZZER, (dist ${op} ${th}) ? HIGH : LOW);
-  delay(200);
-}`,
-ldr:`#define LDR_PIN 34  // ADC1
-void setup(){ Serial.begin(115200); analogReadResolution(12); pinMode(BUZZER, OUTPUT); }
-void loop(){
-  int raw = analogRead(LDR_PIN);            // 0..4095
-  float lux = raw / 4095.0 * 2000.0;        // rough estimate, calibrate for your module
-  Serial.printf("Light %.0f lux (raw %d)\\n", lux, raw);
-  digitalWrite(BUZZER, (lux ${op} ${th}) ? HIGH : LOW);
-  delay(500);
-}`,
-pir:`#define PIR_PIN 27
-void setup(){ Serial.begin(115200); pinMode(PIR_PIN, INPUT); pinMode(BUZZER, OUTPUT); }
-void loop(){
-  bool motion = digitalRead(PIR_PIN) == HIGH;
-  Serial.println(motion ? "Motion detected!" : "No motion");
-  digitalWrite(BUZZER, motion ? HIGH : LOW);
-  delay(200);
-}`};
-  return head+bodies[active];
-}
-function renderCode(){
-  const code=codeFor(),valid=code!==null;
-  $('code').textContent=valid?code:(wireBlocked()?'Choose a valid ECHO connection to generate the sketch.':'Enter a valid threshold to generate the sketch.');
-  $('copy').disabled=!valid;$('download').disabled=!valid;$('copyStatus').textContent='';
-}
-['alarmMetric','alarmThreshold','alarmOp'].forEach(id=>$(id).addEventListener('input',()=>{renderCode();drawChart();}));
-$('copy').onclick=async()=>{
-  const code=codeFor();if(code===null)return;
-  try{await navigator.clipboard.writeText(code);$('copyStatus').textContent='Code copied.';}
-  catch{$('copyStatus').textContent='Clipboard unavailable. Download the sketch or select and copy the text.';}
-};
-$('download').onclick=()=>{
-  const code=codeFor();if(code===null)return;
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));
-  a.download='pinlab_'+active+'.ino';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-$('scenario').onclick=()=>{
-  $('scenario').disabled=true;let step=0;const iv=setInterval(()=>{
-    step++;$('envTemp').value=Math.min(42,24+step*1.2);$('envHum').value=Math.max(25,55-step*1.5);
-    if(step>=16){clearInterval(iv);$('scenario').disabled=false;}
-  },350);
-};
-const tourSteps=[
-  {title:'Try a direct connection',hint:'The HC-SR04 ECHO pin outputs 5 V. What happens if we wire it straight to an ESP32 input?',label:'Try direct ECHO'},
-  {title:'Fix the wiring and move the obstacle',hint:'Add a level shifter, then test a 25 cm obstacle against a 50 cm threshold.',label:'Fix wiring · test at 25 cm'},
-  {title:'Simulate a missing echo',hint:'The wiring stays correct, but the sensor receives no echo. Compare this with the distance alarm from step 2.',label:'Simulate no echo'}
-];
-let tourStep=-1,tourSaved=null;
-function tourView(message=''){
-  const finished=tourStep>=tourSteps.length;
-  const step=tourSteps[tourStep];
-  $('tourProgress').textContent=finished?'3 / 3 complete':'Step '+(tourStep+1)+' of 3';
-  $('tourStepTitle').textContent=finished?'Distance alarm and timeout are different':step.title;
-  $('tourHint').textContent=finished?'A valid close reading triggers an alarm. A missing reading triggers a timeout instead.':step.hint;
-  $('tourEvidence').textContent=message;
-  $('tourNext').textContent=finished?'Replay demo':step.label;
-}
-function beginTour(){
-  if(!tourSaved)tourSaved={active,wireState,echoMissing,dist:$('envDist').value,metric:$('alarmMetric').value,threshold:$('alarmThreshold').value,operator:$('alarmOp').value};
-  tourStep=0;wireState='untried';echoMissing=false;
-  chooseSensor('hcsr04');$('envDist').value=86;$('alarmThreshold').value=50;$('alarmOp').value='lt';renderCode();tick();
-  $('tourPanel').hidden=false;$('tourStart').hidden=true;tourView();$('tourNext').focus();
-}
-$('tourStart').onclick=beginTour;
-$('tourNext').onclick=()=>{
-  if(tourStep>=tourSteps.length){beginTour();return;}
-  if(active!=='hcsr04')chooseSensor('hcsr04');
-  $('alarmThreshold').value=50;$('alarmOp').value='lt';
-  if(tourStep===0){setWireState('wrong');tick();tourStep++;tourView('Direct ECHO blocked: 5 V exceeds the ESP32 GPIO rating. Distance and export are paused.');}
-  else if(tourStep===1){echoMissing=false;setWireState('correct');$('envDist').value=25;tick();tourStep++;tourView('A valid reading near 25 cm is below 50 cm, so the distance alarm is now active.');}
-  else {setWireState('correct');echoMissing=true;renderWiringLab();tick();tourStep++;tourView('No echo: the reading is missing, not 0 cm. PinLab shows a timeout instead of a distance alarm.');}
-};
-$('tourExit').onclick=()=>{
-  if(!tourSaved)return;
-  const old=tourSaved;tourSaved=null;tourStep=-1;wireState=old.wireState;echoMissing=old.echoMissing;
-  chooseSensor(old.active);$('envDist').value=old.dist;$('alarmMetric').value=old.metric;
-  $('alarmThreshold').value=old.threshold;$('alarmOp').value=old.operator;renderCode();tick();
-  $('tourPanel').hidden=true;$('tourStart').hidden=false;$('tourStart').focus();
-};
-renderSensors();renderWiring();syncAlarm();renderWiringLab();renderCode();tick();setInterval(tick,500);
-</script>
-</body>
-</html>
+<script src="js/language.js"></script>
+<script src="js/sensors.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/sketch.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/demo.js"></script>
+</body></html>

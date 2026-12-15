@@ -4,11 +4,23 @@
 
 Built during Syntax Hacks 2026 (Dec 14, 2026 – Jan 17, 2027).
 
+[Launch PinLab](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/) · [中文界面](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/#zh) · [Watch or download the 42-second walkthrough](docs/demo.mp4)
+
+![PinLab showing live temperature and humidity during the heat wave](docs/lab.jpg)
+
 ## Try it
 
 Open the [live demo](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/) or run it locally (below). Pick a sensor on the left, drag the environment sliders, and watch the readings, chart, and alarm react. Then copy or download the generated `.ino` sketch.
 
 To try the wiring challenge, select **HC-SR04**. Compare the direct ECHO connection with one using a level shifter. A blocked connection pauses distance readings, alarms, and sketch export. Choose the correct connection, move the distance slider, and observe the alarm and sketch.
+
+### Three experiments
+
+1. **Debug a connection.** In the DHT22 wiring card, select GPIO 26 for DATA. Read why the sketch expects GPIO 4, then correct it. The pin quiz checks the selected signal against the sketch. It does not rewire the simulation. The separate HC-SR04 voltage challenge gates actual simulated distance data.
+2. **Compare a close obstacle with a timeout.** With ECHO shifted, set distance to 25 cm and use the default below-50 rule. Select *Simulate no echo*. The alarm stops and the CSV distance field becomes blank.
+3. **Combine two sensors.** Choose **DHT22 + LDR**, set 35 °C and 200 lux. The default rule requires both temperature above 30 °C and light below 500 lux. Raise light to 900 lux to clear the alarm. Both conditions appear in the exported sketch.
+
+Five tasks award 20 points each, once per browser profile. Guided demo actions earn no points. Exit the demo to restore the prior readings, plots and settings. Starting a demo stops a running heat wave. Language changes reload the page. Alarm rules, environment controls, wiring choices and scores persist in local storage when available. Samples and running timers are session-only.
 
 ## Features
 
@@ -19,6 +31,10 @@ To try the wiring challenge, select **HC-SR04**. Compare the direct ECHO connect
 - **Alarm rules** — pick a metric, threshold, and direction; the alarm state (and the buzzer pin in the generated code) follows your rule
 - **Code generation** — clean, commented Arduino sketches per sensor, with the alarm rule baked in; one-click copy or `.ino` download
 - **Heat-wave scenario** — one click runs a scripted environment change so you can watch thresholds trip
+
+- **Serial monitor and CSV** — pause the display without stopping sampling. Export up to 120 recent samples with elapsed simulation seconds, active sensor, measurements, echo status, motion and alarm. Alarm is 1, 0 or NA when evaluation is unavailable.
+- **Independent alarm rules** — temperature −5…45 °C, humidity 10…95 %RH, light 0…2000 lux and distance 2…300 cm. These limits match the virtual controls.
+- **English and 简体中文** — switch in the header. Sketches and CSV column names stay in English.
 
 ## Setup steps
 
@@ -34,21 +50,45 @@ python3 -m http.server 8000
 # then visit http://localhost:8000
 ```
 
-To use the generated code on real hardware: install the Arduino IDE with the ESP32 board package, install the `DHT sensor library` (Adafruit) if you use the DHT22 sketch, paste the sketch, select your board and port, and check your wiring before uploading. The sketches have not been verified on physical hardware here.
+To use the generated code on real hardware: install the Arduino IDE with the ESP32 board package, install the `DHT sensor library` (Adafruit) for DHT22 or DHT22 + LDR, paste the sketch, select your board and port, and check your wiring before uploading. The sketches have not been verified on physical hardware here.
 
 **Hardware note:** A typical HC-SR04 emits 5 V on ECHO; use a suitable level shifter before the ESP32 input and a common ground. Never wire its 5 V ECHO straight to GPIO 18. ESP32 GPIO 26 is a logic signal, not a buzzer power supply. Use an appropriate driver or module. See [Espressif ESP32 FAQ](https://docs.espressif.com/projects/esp-faq/en/latest/hardware-related/hardware-design.html) and [Adafruit HC-SR04 pinout](https://learn.adafruit.com/ultrasonic-sonar-distance-sensors/pinouts).
 
-## How it works
+## Architecture
 
-Everything is one self-contained `index.html` (vanilla HTML/CSS/JS, canvas chart, inline SVG wiring diagram). The simulator models each sensor with a base value from the environment sliders plus slow sinusoidal drift and random noise, sampled twice a second. The code generator templates a sketch per sensor and injects your alarm rule.
+Keep index.html, style.css and js/ together. Classic scripts support opening the project directly from disk.
 
-## Screenshots
+```mermaid
+flowchart TD
+    Controls[Environment and sensor controls] --> Lab[lab.js rules and sampler]
+    Demo[demo.js isolated session] --> Lab
+    Sensors[sensors.js signals and wiring] --> Lab
+    Lab --> Chart[chart.js history and thresholds]
+    Lab --> Export[sketch.js Arduino export]
+    Lab --> Monitor[Serial monitor and CSV]
+    Lab --> Storage[Local settings and scores]
+    Language[language.js translations] --> Controls
+```
 
-See the images on the Devpost page: main lab view with live chart, wiring diagram, and generated code panel.
+## Simulation limits
+
+The browser adds random noise and gradual drift to slider values. It samples at a nominal 2 Hz. Background tabs may slow down. The chart uses simulation time. The monitor does not connect to a physical serial port. PIR events are random or manually triggered, and light is an uncalibrated linear estimate. Real sensors have different sampling intervals, tolerances and failure modes. This is a teaching model with predefined wiring checks, not an electrical circuit solver or a firmware emulator. The generated sketches have not been validated on hardware.
+
+## Browser tests
+
+From the repository root, with Python 3.12:
+
+```sh
+python -m pip install playwright==1.55.0
+python -m playwright install chromium
+python tests/browser.py
+```
+
+Set CHROMIUM to use an existing Chromium executable. GitHub Actions runs this suite on pushes and pull requests. Tests cover alarm limits, sensor switching, demonstration isolation, fault handling, task scoring, both downloads, saved settings and responsive layout.
 
 ## AI tools disclosure
 
-Per Syntax Hacks rules: this project was built with AI assistance (Muse, an AI assistant) for code generation and documentation, directed and reviewed by the author. ChatGPT assisted with the release review, wiring notes, and validation fixes. No third-party code, templates, or assets are included — the HTML/CSS/JS is original to this project and has zero runtime dependencies.
+Per Syntax Hacks rules: this project was built with AI assistance (Muse, an AI assistant) for code generation and documentation, directed and reviewed by the author. ChatGPT assisted with implementation, localization, tests, the recorded walkthrough and documentation. No third-party code, templates, or assets are included — the HTML/CSS/JS is original to this project and has zero runtime dependencies.
 
 ## License
 

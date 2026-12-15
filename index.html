@@ -35,6 +35,7 @@ button.ghost{background:transparent;color:var(--text);border:1px solid var(--lin
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px}
 @media(max-width:1100px){main{grid-template-columns:1fr}.readings{grid-template-columns:repeat(2,1fr)}}
+.lab-card{margin-bottom:16px;border-color:#39515b}.lab-card h2{color:#e6edf3}.lab-card p{color:#a8b7c4;line-height:1.55;margin:8px 0}.wire-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wire-options button{background:#202b39;color:#e6edf3;border:1px solid #476174;border-radius:9px;padding:10px;text-align:left;cursor:pointer}.wire-options button[aria-pressed=true]{border-color:#2dd4bf}.wire-options button:focus-visible{outline:2px solid #2dd4bf;outline-offset:2px}.lab-card #wireFeedback{padding:10px 12px;border-left:3px solid #617e91;background:#1b2733;color:#e6edf3;margin-bottom:0}.lab-card #wireFeedback[data-state=wrong]{border-color:#f87171;color:#fecaca}.lab-card #wireFeedback[data-state=correct]{border-color:#2dd4bf;color:#a2f5e7}[hidden]{display:none!important}@media(max-width:480px){.wire-options{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -59,6 +60,15 @@ footer{color:var(--muted);text-align:center;padding:8px 16px 24px;font-size:13px
   </section>
 
   <section>
+    <section class="card lab-card" id="wiringLab" aria-labelledby="labTitle" hidden>
+      <h2 id="labTitle">HC-SR04 wiring challenge</h2>
+      <p>The module runs at 5 V, the ESP32 input at 3.3 V. How should ECHO reach GPIO 18?</p>
+      <div class="wire-options" role="group" aria-label="Choose an ECHO connection">
+        <button type="button" id="wireDirect" aria-pressed="false">Connect ECHO directly</button>
+        <button type="button" id="wireShift" aria-pressed="false">Add a 5 V-to-3.3 V level shifter</button>
+      </div>
+      <p id="wireFeedback" role="status" data-state="untried">Choose a connection to start this virtual experiment.</p>
+    </section>
     <div class="readings" id="readings"></div>
     <div class="card">
       <h2>Live signal</h2>
@@ -102,14 +112,14 @@ const SENSORS=[
  {id:'ldr',name:'LDR Module',desc:'Ambient light · GPIO 34 (ADC)',color:'#fbbf24',pins:[['VCC','3V3'],['AO','GPIO 34'],['GND','GND']]},
  {id:'pir',name:'PIR HC-SR501',desc:'Motion detection · GPIO 27',color:'#f87171',pins:[['VCC','5V'],['OUT','GPIO 27'],['GND','GND']]}
 ];
-let active='dht22', t=0, history={temp:[],hum:[],light:[],dist:[]}, motionUntil=0;
+let active='dht22', t=0, history={temp:[],hum:[],light:[],dist:[]}, motionUntil=0, wireState='untried';
 const $=id=>document.getElementById(id);
 const noise=a=>(Math.random()-.5)*2*a;
 
 function renderSensors(){
   $('sensors').innerHTML=SENSORS.map(s=>`<button class="sensor ${s.id===active?'active':''}" data-id="${s.id}">
     <span class="dot" style="background:${s.color}"></span><span><b>${s.name}</b><small>${s.desc}</small></span></button>`).join('');
-  document.querySelectorAll('.sensor').forEach(b=>b.onclick=()=>{active=b.dataset.id;renderSensors();renderWiring();syncAlarm();renderCode();});
+  document.querySelectorAll('.sensor').forEach(b=>b.onclick=()=>{active=b.dataset.id;renderSensors();renderWiring();syncAlarm();renderWiringLab();renderCode();});
 }
 // Each sensor can only alarm on metrics it actually measures; keep the
 // rule (and the generated sketch) honest about that.
@@ -125,6 +135,29 @@ function syncAlarm(){
   const noRule=!allowed.length;
   metric.disabled=noRule;$('alarmThreshold').disabled=noRule;$('alarmOp').disabled=noRule;
 }
+function wireBlocked(){return active==='hcsr04' && wireState!=='correct';}
+function renderWiringLab(){
+  $('wiringLab').hidden=active!=='hcsr04';
+  $('envDist').disabled=wireBlocked();
+  $('wireDirect').setAttribute('aria-pressed',String(wireState==='wrong'));
+  $('wireShift').setAttribute('aria-pressed',String(wireState==='correct'));
+  const feedback=$('wireFeedback');
+  feedback.dataset.state=wireState;
+  feedback.textContent={
+    untried:'Choose a connection to unlock distance readings and sketch export.',
+    wrong:'Blocked: the 5 V ECHO output exceeds the ESP32 GPIO rating. Use a level shifter before GPIO 18 and share ground.',
+    correct:'Connection accepted. Change Obstacle distance to see the reading and alarm react, then download the sketch.'
+  }[wireState];
+  $('wiring').hidden=wireBlocked();
+  $('wiringNote').hidden=wireBlocked();
+}
+function setWireState(next){
+  if(active!=='hcsr04')return;
+  wireState=next;
+  renderWiringLab();renderCode();
+}
+$('wireDirect').onclick=()=>setWireState('wrong');
+$('wireShift').onclick=()=>setWireState('correct');
 function renderWiring(){
   const s=SENSORS.find(x=>x.id===active);
   const notes={
@@ -162,37 +195,42 @@ function drawChart(){
   series.forEach(([key,color,min,max])=>{
     const data=history[key];if(data.length<2)return;
     ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();
-    data.forEach((v,i)=>{const x=i/(119)*W,y=H-((v-min)/(max-min))*(H-30)-15;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    let hasPrev=false;
+    data.forEach((v,i)=>{if(v===null){hasPrev=false;return;}const x=i/(119)*W,y=H-((v-min)/(max-min))*(H-30)-15;
+      if(hasPrev)ctx.lineTo(x,y);else ctx.moveTo(x,y);hasPrev=true;});
     ctx.stroke();
   });
   ctx.font='13px system-ui';
   series.forEach(([key,color],i)=>{ctx.fillStyle=color;ctx.fillText(key.toUpperCase(),16+i*90,22);});
 }
 function alarmState(r){
+  if(wireBlocked())return false;
   if(active==='pir')return r.motion;
   const m=$('alarmMetric').value,th=$('alarmThreshold').valueAsNumber,op=$('alarmOp').value;
   return Number.isFinite(th) && ALARM_FOR[active].includes(m) && (op==='gt'?r[m]>th:r[m]<th);
 }
 function tick(){
   t+=0.5;const r=readings();
-  ['temp','hum','light','dist'].forEach(k=>{history[k].push(r[k]);if(history[k].length>120)history[k].shift();});
+  ['temp','hum','light','dist'].forEach(k=>{history[k].push(k==='dist'&&wireBlocked()?null:r[k]);if(history[k].length>120)history[k].shift();});
   $('tempVal').textContent=`(${$('envTemp').value} °C)`;
   $('humVal').textContent=`(${$('envHum').value} %RH)`;
   $('lightVal').textContent=`(${$('envLight').value} lux)`;
   $('distVal').textContent=`(${$('envDist').value} cm)`;
   $('readings').innerHTML=[
     ['Temperature',r.temp.toFixed(1),'°C'],['Humidity',r.hum.toFixed(0),'%RH'],
-    ['Light',Math.round(r.light),'lux'],['Distance',r.dist.toFixed(0),'cm']
+    ['Light',Math.round(r.light),'lux'],['Distance',wireBlocked()?'—':r.dist.toFixed(0),wireBlocked()?'':'cm']
   ].map(x=>`<div class="reading"><div class="name">${x[0]}</div><div class="value">${x[1]} <span class="unit">${x[2]}</span></div></div>`).join('')
    +`<div class="reading" style="display:none"></div>`;
   const on=alarmState(r),box=$('alarmBox');
   box.className='alarm'+(on?' on':'');
-  if(active==='pir')box.textContent=on?'⚠ Motion detected · GPIO 26 alarm active':'✓ No motion · PIR alarm off';
+  if(wireBlocked()){box.className='alarm';box.textContent='Distance and alarm paused until the ECHO connection is valid.';}
+  else if(active==='pir')box.textContent=on?'⚠ Motion detected · GPIO 26 alarm active':'✓ No motion · PIR alarm off';
   else if(!Number.isFinite($('alarmThreshold').valueAsNumber))box.textContent='Enter a valid alarm threshold to enable the alarm and export code.';
   else box.textContent=on?`⚠ ALARM: ${$('alarmMetric').value} ${$('alarmOp').value==='gt'?'above':'below'} ${$('alarmThreshold').valueAsNumber} — GPIO 26 alarm active`:'✓ Selected sensor is within the configured range';
   drawChart();
 }
 function codeFor(){
+  if(wireBlocked())return null;
   const allowed=ALARM_FOR[active];
   const m=allowed.includes($('alarmMetric').value)?$('alarmMetric').value:(allowed[0]||'motion');
   const th=$('alarmThreshold').valueAsNumber,op=$('alarmOp').value==='gt'?'>':'<';
@@ -253,7 +291,7 @@ void loop(){
 }
 function renderCode(){
   const code=codeFor(),valid=code!==null;
-  $('code').textContent=valid?code:'Enter a valid threshold to generate the sketch.';
+  $('code').textContent=valid?code:(wireBlocked()?'Choose a valid ECHO connection to generate the sketch.':'Enter a valid threshold to generate the sketch.');
   $('copy').disabled=!valid;$('download').disabled=!valid;$('copyStatus').textContent='';
 }
 ['alarmMetric','alarmThreshold','alarmOp'].forEach(id=>$(id).addEventListener('input',renderCode));
@@ -274,7 +312,7 @@ $('scenario').onclick=()=>{
     if(step>=16){clearInterval(iv);$('scenario').disabled=false;}
   },350);
 };
-renderSensors();renderWiring();syncAlarm();renderCode();tick();setInterval(tick,500);
+renderSensors();renderWiring();syncAlarm();renderWiringLab();renderCode();tick();setInterval(tick,500);
 </script>
 </body>
 </html>

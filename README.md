@@ -4,9 +4,23 @@
 
 Built during Syntax Hacks 2026 (Dec 14, 2026 – Jan 17, 2027).
 
-[Launch PinLab](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/) · [中文界面](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/#zh) · [Watch or download the 48-second walkthrough](docs/demo.mp4)
+[Launch PinLab](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/) · [Launch PinLab Pro](https://123awdwdwd.github.io/pinlab-esp32-virtual-lab/pro.html) · [Watch or download the 48-second walkthrough](docs/demo.mp4)
 
 ![PinLab showing live temperature and humidity during the heat wave](docs/lab.jpg)
+
+## PinLab Pro
+
+The Pro bench extends PinLab from one sensor at a time to a free-form lab:
+
+- **8 draggable modules** — DHT22, HC-SR04, LDR, OLED, LED, buzzer, soil moisture, MQ-2
+- **Pin-by-pin jumper wiring** with red dashed warnings for wrong power, ADC, or input-only connections
+- **6 experiment presets**, environment sliders, and alarm thresholds
+- **6-channel oscilloscope** with CSV export and a serial monitor
+- **Arduino and MicroPython code generation** from the actual wiring on the bench
+- **Fault injection and diagnosis** — loose contact, missing I2C pull-up, power sag, and more, with guided troubleshooting
+- **Saved projects** that restore a bench setup later
+
+Open `pro.html` in a browser, or use the live demo. No build step, no dependencies, no API keys. Generated sketches target the standard Arduino-ESP32 core and MicroPython; they have not been validated on physical hardware here. Check wiring and voltage levels before connecting real modules — a typical HC-SR04 ECHO pin outputs 5 V and needs a level shifter before an ESP32 input.
 
 ## PinLab 2.2
 
@@ -54,7 +68,7 @@ Five tasks award 20 points each, once per browser profile. Guided demo actions e
 
 - **Serial monitor and CSV** — pause the display without stopping sampling. Export up to 120 recent samples with elapsed simulation seconds, active sensor, measurements, echo status, motion and alarm. Alarm is 1, 0 or NA when evaluation is unavailable.
 - **Independent alarm rules** — temperature −5…45 °C, humidity 10…95 %RH, light 0…2000 lux and distance 2…300 cm. These limits match the virtual controls.
-- **English and 简体中文** — switch in the header. Sketches and CSV column names stay in English.
+- **English interface** — the competition version is fully in English, including sketches and CSV column names.
 
 ## Setup steps
 

@@ -1,0 +1,1329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>PinLab Pro — Virtual ESP32 Lab</title>
+<meta name="description" content="A virtual ESP32 sensor lab: drag modules, wire jumper cables, inject faults, watch a six-channel oscilloscope, and generate Arduino or MicroPython code from your actual wiring." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#e6eae8; --panel:#f6f8f7; --panel2:#eef2f0; --ink:#16201b; --muted:#5a6961;
+    --line:#c7d0ca; --mat:#1e5a4d; --mat-grid:rgba(255,255,255,.09); --mat-grid2:rgba(255,255,255,.16);
+    --accent:#b95d14; --good:#177245; --bad:#c92a1e; --warn:#9a6206;
+    --btn:#16201b; --btn-ink:#f2f5f3; --scope:#0d1512; --term:#0d1512;
+    --shadow:0 10px 22px rgba(10,25,18,.28), 0 2px 5px rgba(10,25,18,.25);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101512; --panel:#181f1b; --panel2:#1e2722; --ink:#e8eee9; --muted:#9db0a4;
+      --line:#2c3831; --mat:#17453a; --accent:#e08a3c; --good:#4cc38a; --bad:#ff6b5e; --warn:#e5b85c;
+      --btn:#e8eee9; --btn-ink:#141b17; --scope:#0a100d; --term:#0a100d;
+      --shadow:0 10px 22px rgba(0,0,0,.5), 0 2px 5px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font:inherit; cursor:pointer; min-height:2rem}
+  button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+  .wrap{max-width:1240px; margin:0 auto; padding:18px 18px 56px}
+
+  /* ---------- top bar ---------- */
+  .topbar{display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:2px 0 14px}
+  .brand{display:flex; align-items:center; gap:11px; min-width:0}
+  .brand-mark{flex:0 0 auto; width:38px; height:38px; border-radius:7px; background:#171a1d; position:relative; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  .brand-mark::before{content:""; position:absolute; left:11px; right:11px; top:6px; height:15px; border-radius:2px; background:#c8ccd0}
+  .brand-mark::after{content:""; position:absolute; left:5px; right:5px; bottom:5px; height:9px;
+    background:repeating-linear-gradient(90deg,#d8b25c 0 3px,transparent 3px 7px)}
+  .brand h1{font-size:21px; line-height:1.1; margin:0; letter-spacing:-.01em}
+  .brand p{margin:2px 0 0; font-size:12.5px; color:var(--muted)}
+  .topbar .spacer{flex:1}
+  .rail{font-family:"IBM Plex Mono",monospace; font-size:12.5px; background:var(--panel); border:1px solid var(--line);
+    border-radius:8px; padding:7px 11px; display:flex; gap:14px; align-items:center}
+  .rail b{font-weight:600}
+  .rail .ok{color:var(--good)} .rail .err{color:var(--bad)}
+  .btn{background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px;
+    padding:7px 13px; font-size:13.5px; font-weight:500; min-height:36px}
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--btn); color:var(--btn-ink); border-color:var(--btn)}
+  .btn.small{padding:5px 10px; font-size:12.5px; min-height:34px}
+
+  /* ---------- presets ---------- */
+  .presets{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin-bottom:10px}
+  .preset{text-align:left; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; color:var(--ink)}
+  .preset:hover{border-color:var(--muted)}
+  .preset .no{font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--accent); font-weight:600}
+  .preset .nm{display:block; font-size:13.5px; font-weight:600; line-height:1.25; margin-top:2px}
+  .preset .md{display:block; font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.35}
+  .preset.active{border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
+  .goal{font-size:13.5px; color:var(--muted); margin:0 2px 12px; line-height:1.5}
+  .goal b{color:var(--ink); font-weight:600}
+
+  /* ---------- bench ---------- */
+  .bench-frame{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--panel)}
+  .bench{
+    position:relative; width:100%; height:700px; overflow:hidden; touch-action:pan-y;
+    background:
+      linear-gradient(var(--mat-grid2) 1px, transparent 1px),
+      linear-gradient(90deg, var(--mat-grid2) 1px, transparent 1px),
+      linear-gradient(var(--mat-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--mat-grid) 1px, transparent 1px),
+      var(--mat);
+    background-size:120px 120px,120px 120px,24px 24px,24px 24px,auto;
+  }
+  .bench::after{content:"ESD SAFE · 600 × 400"; position:absolute; right:14px; bottom:10px;
+    font-family:"IBM Plex Mono",monospace; font-size:10.5px; letter-spacing:.14em; color:rgba(255,255,255,.38); pointer-events:none}
+  #wires{position:absolute; inset:0; width:100%; height:100%; z-index:1}
+  #wires .hit{fill:none; stroke:transparent; stroke-width:14; pointer-events:stroke; cursor:pointer}
+  #wires .wire{fill:none; stroke-width:3; stroke-linecap:round; pointer-events:none}
+  #wires .wire-shadow{fill:none; stroke:rgba(0,0,0,.30); stroke-width:3.5; stroke-linecap:round; pointer-events:none}
+  #wires .wire.error{stroke:#ff3524; stroke-dasharray:7 5; stroke-width:3.5}
+  #wires .preview{fill:none; stroke:#ffd166; stroke-width:2.5; stroke-dasharray:5 5; pointer-events:none}
+
+  .bench-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px; border-top:1px solid var(--line)}
+  .hint{font-size:13px; color:var(--muted); flex:1; min-width:200px; line-height:1.45}
+  .hint b{color:var(--ink)}
+  .hint .errcount{color:var(--bad); font-weight:600}
+
+  /* ESP32 board */
+  .esp{position:absolute; z-index:2; width:232px; height:564px; border-radius:12px; background:#191d20;
+    box-shadow:var(--shadow), inset 0 0 0 1px rgba(255,255,255,.10); color:#dfe5e8; user-select:none}
+  .esp .antenna{position:absolute; top:0; left:50%; transform:translateX(-50%); width:104px; height:30px;
+    border:1px solid rgba(255,255,255,.22); border-top:0; border-radius:0 0 6px 6px;
+    background:repeating-linear-gradient(90deg,transparent 0 7px, rgba(216,178,92,.75) 7px 9px, transparent 9px 15px)}
+  .esp .shield{position:absolute; top:42px; left:50%; transform:translateX(-50%); width:100px; height:104px;
+    border-radius:5px; background:#c9ced2; color:#3c4348; text-align:center; padding-top:16px;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.25), inset 0 -14px 20px rgba(0,0,0,.10)}
+  .esp .shield .t1{font-weight:700; font-size:15px; letter-spacing:.02em}
+  .esp .shield .t2{font-family:"IBM Plex Mono",monospace; font-size:9.5px; margin-top:3px; line-height:1.5}
+  .esp .silk{position:absolute; left:50%; transform:translateX(-50%); text-align:center; width:112px;
+    font-family:"IBM Plex Mono",monospace; color:rgba(255,255,255,.62); font-size:10px; line-height:1.65}
+  .esp .chip{position:absolute; left:50%; transform:translateX(-50%); width:52px; height:52px; border-radius:4px;
+    background:#24292d; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  .esp .chip::before,.esp .chip::after{content:""; position:absolute; top:4px; bottom:4px; width:6px;
+    background:repeating-linear-gradient(180deg,#b9bfc4 0 2px,transparent 2px 6px)}
+  .esp .chip::before{left:-7px}.esp .chip::after{right:-7px}
+  .esp .pwr-led{position:absolute; left:50%; transform:translateX(-50%); width:9px; height:9px; border-radius:50%;
+    background:#ff4b3a; box-shadow:0 0 9px 2px rgba(255,75,58,.75)}
+  .esp .usb{position:absolute; bottom:-4px; left:50%; transform:translateX(-50%); width:56px; height:34px;
+    border-radius:5px 5px 8px 8px; background:#aeb5ba; box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), inset 0 -8px 10px rgba(0,0,0,.18)}
+  .esp .btn-rst,.esp .btn-boot{position:absolute; bottom:44px; width:26px; height:18px; border-radius:3px; background:#2c3237;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+  .pin-col{position:absolute; top:26px; display:flex; flex-direction:column}
+  .pin-col.left{left:0}.pin-col.right{right:0}
+  .esp-pin{display:flex; align-items:center; gap:5px; height:39.5px; padding:0 4px; background:none; border:0;
+    color:#e8edf0; font-family:"IBM Plex Mono",monospace; font-size:11px; font-weight:500; min-height:0}
+  .pin-col.right .esp-pin{flex-direction:row-reverse}
+  .esp-pin .dot{flex:0 0 auto; width:15px; height:15px; border-radius:50%; background:#0c0e10;
+    box-shadow:inset 0 0 0 3px #d8b25c}
+  .esp-pin.adc .dot{box-shadow:inset 0 0 0 3px #43c6d8}
+  .esp-pin:hover .dot{background:#ffd166}
+  .esp-pin.pending .dot{background:#ffd166; box-shadow:0 0 0 3px #ffd166, 0 0 14px 3px rgba(255,209,102,.8)}
+  .esp-pin.wired .dot{background:#f3f5f6}
+  .esp-pin .lab{white-space:nowrap}
+  .esp-pin .lab sup{color:#ffb59d; font-size:9px}
+
+  /* modules */
+  .module{position:absolute; z-index:3; width:186px; border-radius:10px; color:#fff; user-select:none;
+    box-shadow:var(--shadow), inset 0 0 0 1px rgba(255,255,255,.16); overflow:hidden}
+  .module .head{padding:9px 11px 0; cursor:grab; touch-action:none}
+  .module .head:active{cursor:grabbing}
+  .module .row1{display:flex; align-items:baseline; gap:7px}
+  .module h3{margin:0; font-size:14.5px; font-weight:700; letter-spacing:.01em; white-space:nowrap}
+  .module .status{margin-left:auto; font-family:"IBM Plex Mono",monospace; font-size:9.5px; letter-spacing:.06em;
+    padding:2px 6px; border-radius:20px; background:rgba(0,0,0,.32); color:rgba(255,255,255,.75); white-space:nowrap}
+  .module .status.live{color:#7dffb8}.module .status.fault{color:#ffd166}.module .status.bad{color:#ff9a8a}
+  .module .sub{font-size:11px; color:rgba(255,255,255,.78); margin-top:1px}
+  .module .art{height:66px; display:flex; align-items:center; justify-content:center; padding:4px 10px 0; cursor:grab; touch-action:none}
+  .module .reading{margin:5px 10px 8px; background:rgba(0,0,0,.34); border-radius:6px; padding:5px 8px;
+    font-family:"IBM Plex Mono",monospace; font-size:12px; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .module .pins{display:flex; border-top:1px solid rgba(255,255,255,.18); background:rgba(0,0,0,.16)}
+  .mod-pin{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 1px 5px;
+    background:none; border:0; color:#fff; font-family:"IBM Plex Mono",monospace; font-size:10px; font-weight:600; min-height:40px}
+  .mod-pin .dot{width:14px; height:14px; border-radius:50%; background:#101315; box-shadow:inset 0 0 0 3px #d8b25c}
+  .mod-pin:hover .dot{background:#ffd166}
+  .mod-pin.pending .dot{background:#ffd166; box-shadow:0 0 0 3px #ffd166, 0 0 14px 3px rgba(255,209,102,.85)}
+  .mod-pin.wired .dot{background:#f3f5f6}
+  .mod-pin.error .dot{background:#ff3524; box-shadow:inset 0 0 0 3px #fff, 0 0 10px 2px rgba(255,53,36,.8)}
+  .oled-screen{width:132px; height:60px; border-radius:4px; background:#05080c; color:#9fd8ff;
+    font-family:"IBM Plex Mono",monospace; font-size:10.5px; line-height:1.45; padding:6px 9px; overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(159,216,255,.25); white-space:pre}
+  .oled-screen.off{color:rgba(159,216,255,.28)}
+  .led-glow{transition:filter .2s}
+  .module.on .led-glow{filter:drop-shadow(0 0 12px rgba(255,60,40,.95)) drop-shadow(0 0 26px rgba(255,60,40,.6))}
+  @keyframes buzz{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
+  .module.on .buzzer-art{animation:buzz .12s infinite}
+  @media (prefers-reduced-motion: reduce){ .module.on .buzzer-art{animation:none} }
+
+  /* ---------- panels ---------- */
+  .grid3{display:grid; grid-template-columns:1.05fr .85fr 1.1fr; gap:12px; margin-top:12px}
+  .grid2{display:grid; grid-template-columns:1fr 1.15fr; gap:12px; margin-top:12px}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px; min-width:0}
+  .panel h2{margin:0; font-size:16px; letter-spacing:-.01em}
+  .panel .desc{font-size:12.5px; color:var(--muted); margin:3px 0 12px; line-height:1.5}
+  .panel-head{display:flex; align-items:flex-start; gap:10px; flex-wrap:wrap}
+  .panel-head .spacer{flex:1}
+
+  .slider{margin:0 0 11px}
+  .slider .lab{display:flex; justify-content:space-between; align-items:baseline; font-size:13px; margin-bottom:2px}
+  .slider .lab output{font-family:"IBM Plex Mono",monospace; font-size:12.5px; font-weight:600}
+  .slider input[type=range]{width:100%; height:32px; margin:0; accent-color:var(--accent); background:transparent}
+
+  .alarm{display:flex; align-items:center; gap:9px; font-size:13px; padding:7px 0; border-top:1px solid var(--line)}
+  .alarm .lamp{flex:0 0 auto; width:10px; height:10px; border-radius:50%; background:var(--line)}
+  .alarm.tripped .lamp{background:#ff3524; box-shadow:0 0 8px 2px rgba(255,53,36,.55)}
+  .alarm .val{margin-left:auto; font-family:"IBM Plex Mono",monospace; font-size:12px; color:var(--muted); text-align:right}
+  .alarm.tripped .val{color:var(--bad); font-weight:600}
+
+  .fault{display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; background:var(--panel2);
+    border:1px solid var(--line); border-radius:10px; padding:9px 11px; margin-bottom:7px; color:var(--ink)}
+  .fault .sw{flex:0 0 auto; width:34px; height:20px; border-radius:20px; background:var(--line); position:relative; margin-top:1px}
+  .fault .sw::after{content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--panel); transition:left .15s}
+  .fault[aria-pressed=true]{border-color:var(--bad)}
+  .fault[aria-pressed=true] .sw{background:#c92a1e}
+  .fault[aria-pressed=true] .sw::after{left:16px}
+  .fault b{display:block; font-size:13.5px; font-weight:600}
+  .fault span{display:block; font-size:12px; color:var(--muted); line-height:1.4; margin-top:1px}
+
+  .finding{border-top:1px solid var(--line); padding:10px 0 2px; font-size:13px; line-height:1.55}
+  .finding:first-of-type{border-top:0; padding-top:2px}
+  .finding .tag{font-family:"IBM Plex Mono",monospace; font-size:10.5px; font-weight:600; letter-spacing:.05em;
+    padding:2px 7px; border-radius:4px; margin-right:7px; vertical-align:1px}
+  .tag.bad{background:rgba(201,42,30,.14); color:var(--bad)}
+  .tag.warn{background:rgba(154,98,6,.16); color:var(--warn)}
+  .tag.good{background:rgba(23,114,69,.14); color:var(--good)}
+  .finding b{font-weight:600}
+  .finding .fix{color:var(--muted)}
+  .finding .fix b{color:var(--ink)}
+
+  /* scope */
+  .scope-box{background:var(--scope); border-radius:10px; padding:10px 8px 4px; margin-top:4px}
+  #scope{width:100%; height:252px; display:block}
+  .legend{display:flex; flex-wrap:wrap; gap:7px; margin-top:11px}
+  .chan{display:flex; align-items:center; gap:7px; background:var(--panel2); border:1px solid var(--line);
+    border-radius:20px; padding:5px 12px 5px 9px; font-size:12.5px; color:var(--ink); min-height:34px}
+  .chan .sw{width:14px; height:4px; border-radius:2px}
+  .chan output{font-family:"IBM Plex Mono",monospace; font-size:12px; font-weight:600}
+  .chan.off{opacity:.42}
+
+  /* serial + code */
+  .term{background:var(--term); color:#b9e6c8; border-radius:10px; padding:12px 14px; height:342px; overflow:auto;
+    font-family:"IBM Plex Mono",monospace; font-size:12px; line-height:1.75; white-space:pre-wrap; word-break:break-word}
+  .term .w{color:#ffd166}.term .e{color:#ff8a7a}.term .b{color:#8ab8d8}
+  .tabs{display:flex; gap:6px}
+  .tab{background:var(--panel2); border:1px solid var(--line); color:var(--muted); border-radius:8px; padding:6px 13px;
+    font-size:13px; font-weight:600; min-height:36px}
+  .tab.active{background:var(--btn); color:var(--btn-ink); border-color:var(--btn)}
+  .code{background:var(--term); color:#d7e2da; border-radius:10px; padding:14px 16px; height:342px; overflow:auto;
+    font-family:"IBM Plex Mono",monospace; font-size:12px; line-height:1.65; margin:0; white-space:pre}
+  footer{margin-top:26px; font-size:12.5px; color:var(--muted); line-height:1.6; display:flex; gap:8px 22px; flex-wrap:wrap}
+  footer .mono{font-size:12px}
+
+  @media (max-width:1020px){
+    .presets{grid-template-columns:repeat(3,1fr)}
+    .grid3{grid-template-columns:1fr 1fr}
+    .grid3 .panel:last-child{grid-column:1/-1}
+  }
+  @media (max-width:720px){
+    .wrap{padding:14px 12px 44px}
+    .presets{grid-template-columns:repeat(2,1fr)}
+    .grid3,.grid2{grid-template-columns:1fr}
+    .module{width:166px}
+    .esp{width:222px}
+    .term,.code{height:300px}
+    #scope{height:220px}
+    .rail{order:3; width:100%; justify-content:space-between}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>PinLab Pro</h1>
+        <p>Virtual ESP32 sensor lab — wire it, break it, diagnose it, ship the code.</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="rail" id="rail" aria-label="Power rail status"></div>
+    <button class="btn primary" id="runBtn" type="button">Pause</button>
+  </header>
+
+  <nav class="presets" id="presets" aria-label="Experiment presets"></nav>
+  <p class="goal" id="goal"></p>
+
+  <section class="bench-frame" aria-label="Workbench">
+    <div class="bench" id="bench">
+      <svg id="wires" aria-hidden="true"></svg>
+    </div>
+    <div class="bench-bar">
+      <p class="hint" id="hint"></p>
+      <button class="btn small" id="autoWire" type="button">Auto-wire all 8</button>
+      <button class="btn small" id="clearWires" type="button">Clear wires</button>
+    </div>
+  </section>
+
+  <div class="grid3">
+    <section class="panel" aria-label="Environment">
+      <h2>Environment</h2>
+      <p class="desc">The room your sensors are sitting in. Drag a slider and watch the bench, the scope and the serial log react.</p>
+      <div id="envSliders"></div>
+    </section>
+
+    <section class="panel" aria-label="Alarm thresholds">
+      <h2>Alarm thresholds</h2>
+      <p class="desc">Crossing a threshold lights the LED. Gas and distance alarms also sound the buzzer.</p>
+      <div id="thrSliders"></div>
+      <div id="alarms"></div>
+    </section>
+
+    <section class="panel" aria-label="Fault injection and diagnosis">
+      <h2>Fault injection</h2>
+      <p class="desc">Real bench failures, on purpose. Flip one on, then read the diagnosis below it.</p>
+      <div id="faults"></div>
+      <h2 style="margin-top:16px">Diagnosis</h2>
+      <p class="desc">Checked against your wiring and the live signals, every sample.</p>
+      <div id="diagnosis"></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:12px" aria-label="Oscilloscope">
+    <div class="panel-head">
+      <div>
+        <h2>Six-channel oscilloscope</h2>
+        <p class="desc" style="margin-bottom:0">Each trace is scaled to its sensor's full range, so a flat line at the bottom really is a dead sensor. Tap a channel to hide it.</p>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn small" id="csvBtn" type="button">Export CSV</button>
+    </div>
+    <div class="scope-box"><canvas id="scope"></canvas></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel" aria-label="Serial monitor">
+      <div class="panel-head">
+        <div>
+          <h2>Serial monitor</h2>
+          <p class="desc" style="margin-bottom:10px">115200 baud, one line per sample. Warnings are the firmware talking back.</p>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn small" id="clearSerial" type="button">Clear</button>
+      </div>
+      <div class="term" id="serial" aria-live="off"></div>
+    </section>
+
+    <section class="panel" aria-label="Generated code">
+      <div class="panel-head">
+        <div>
+          <h2>Code from your wiring</h2>
+          <p class="desc" style="margin-bottom:10px">Generated from the jumpers actually on the bench — move a wire and the pin numbers follow.</p>
+        </div>
+        <div class="spacer"></div>
+        <div class="tabs" role="tablist" aria-label="Language">
+          <button class="tab active" id="tabArduino" type="button" role="tab" aria-selected="true">Arduino</button>
+          <button class="tab" id="tabPython" type="button" role="tab" aria-selected="false">MicroPython</button>
+        </div>
+      </div>
+      <pre class="code" id="codeOut"></pre>
+      <div style="display:flex;gap:8px;margin-top:11px;flex-wrap:wrap">
+        <button class="btn primary" id="downloadCode" type="button">Download sketch</button>
+        <button class="btn" id="copyCode" type="button">Copy code</button>
+        <span class="hint" id="codeNote" style="align-self:center"></span>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span><b>PinLab Pro</b> — a browser bench for students who don't have the hardware yet.</span>
+    <span class="mono">cyan ring = ADC pin · † = input-only · red dashed = wiring error</span>
+    <span>Built for Syntax Hacks 2026.</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var $ = function(s, r){ return (r||document).querySelector(s); };
+var el = function(tag, cls, html){ var n=document.createElement(tag); if(cls)n.className=cls; if(html!=null)n.innerHTML=html; return n; };
+var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
+var esc = function(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); };
+
+/* ================= hardware definitions ================= */
+/* pin kinds: power | gnd | analog | in (digital input) | out (ESP drives it) */
+var MODULES = [
+  {id:"dht22",  name:"DHT22",   sub:"Temperature + humidity", color:"#20509e", voltage:"3V3", wire:"#f2b705",
+   pins:[["VCC","power"],["DATA","in"],["GND","gnd"]]},
+  {id:"hcsr04", name:"HC-SR04", sub:"Ultrasonic distance",    color:"#1c5d8f", voltage:"VIN", wire:"#ff8a3d",
+   pins:[["VCC","power"],["TRIG","out"],["ECHO","in"],["GND","gnd"]]},
+  {id:"oled",   name:"OLED",    sub:"SSD1306 · I2C 0x3C",     color:"#26303a", voltage:"3V3", wire:"#b78cff",
+   pins:[["VCC","power"],["GND","gnd"],["SCL","out"],["SDA","out"]]},
+  {id:"led",    name:"LED",     sub:"Alarm indicator · 220Ω", color:"#7a2a22", voltage:null,  wire:"#ff5c48",
+   pins:[["SIG","out"],["GND","gnd"]]},
+  {id:"ldr",    name:"LDR",     sub:"Light sensor · analog",  color:"#14532d", voltage:"3V3", wire:"#ffd166",
+   pins:[["VCC","power"],["AO","analog"],["GND","gnd"]]},
+  {id:"soil",   name:"Soil",    sub:"Moisture probe · analog",color:"#0f5e63", voltage:"3V3", wire:"#3dd6c6",
+   pins:[["VCC","power"],["AO","analog"],["GND","gnd"]]},
+  {id:"mq2",    name:"MQ-2",    sub:"Gas / smoke · analog",   color:"#5b3a8e", voltage:"VIN", wire:"#e879c6",
+   pins:[["VCC","power"],["AO","analog"],["GND","gnd"]]},
+  {id:"buzzer", name:"Buzzer",  sub:"Active · 5 V",           color:"#333a40", voltage:"VIN", wire:"#8fd14f",
+   pins:[["VCC","power"],["SIG","out"],["GND","gnd"]]}
+];
+var MOD = {}; MODULES.forEach(function(m){ MOD[m.id]=m; });
+
+function gpio(n, adc, inputOnly){ return {id:"GPIO"+n, label:String(n), num:n, kind:"gpio", adc:!!adc, inputOnly:!!inputOnly}; }
+var ESP_LEFT = [
+  {id:"3V3", label:"3V3", kind:"3V3"}, {id:"GND_L", label:"GND", kind:"gnd"},
+  gpio(15,1), gpio(2,1), gpio(4,1), gpio(16), gpio(17), gpio(5), gpio(18), gpio(19), gpio(21), gpio(22), gpio(23)
+];
+var ESP_RIGHT = [
+  {id:"VIN", label:"VIN", kind:"VIN"}, {id:"GND_R", label:"GND", kind:"gnd"},
+  gpio(13,1), gpio(12,1), gpio(14,1), gpio(27,1), gpio(26,1), gpio(25,1),
+  gpio(33,1), gpio(32,1), gpio(35,1,1), gpio(34,1,1), gpio(36,1,1)
+];
+var ESP = {}; ESP_LEFT.concat(ESP_RIGHT).forEach(function(p){ ESP[p.id]=p; });
+function espName(p){ return p.kind==="gpio" ? "GPIO"+p.num : (p.id==="VIN" ? "VIN (5 V)" : p.label); }
+
+/* one sensible way to wire each module — presets and Auto-wire use this */
+var STANDARD = {
+  dht22:  {VCC:"3V3", DATA:"GPIO16", GND:"GND_L"},
+  hcsr04: {VCC:"VIN", TRIG:"GPIO5", ECHO:"GPIO18", GND:"GND_L"},
+  oled:   {VCC:"3V3", GND:"GND_L", SCL:"GPIO22", SDA:"GPIO21"},
+  led:    {SIG:"GPIO19", GND:"GND_L"},
+  ldr:    {VCC:"3V3", AO:"GPIO34", GND:"GND_R"},
+  soil:   {VCC:"3V3", AO:"GPIO32", GND:"GND_R"},
+  mq2:    {VCC:"VIN", AO:"GPIO35", GND:"GND_R"},
+  buzzer: {VCC:"VIN", SIG:"GPIO14", GND:"GND_R"}
+};
+
+var ENV_DEFS = [
+  {k:"temp",  label:"Air temperature", min:0,   max:50,   step:.5, unit:" °C",  fmt:function(v){return v.toFixed(1)}},
+  {k:"hum",   label:"Relative humidity",min:10, max:95,   step:1,  unit:" %",   fmt:function(v){return Math.round(v)}},
+  {k:"dist",  label:"Distance to target",min:2, max:300,  step:1,  unit:" cm",  fmt:function(v){return Math.round(v)}},
+  {k:"light", label:"Ambient light",   min:0,   max:1000, step:10, unit:" lux", fmt:function(v){return Math.round(v)}},
+  {k:"soil",  label:"Soil moisture",   min:0,   max:100,  step:1,  unit:" %",   fmt:function(v){return Math.round(v)}},
+  {k:"gas",   label:"Gas concentration",min:200,max:5000, step:50, unit:" ppm", fmt:function(v){return Math.round(v)}}
+];
+var THR_DEFS = [
+  {k:"temp", label:"Heat alarm above",    min:20, max:45,   step:1,  unit:" °C"},
+  {k:"gas",  label:"Gas alarm above",     min:600,max:4000, step:100,unit:" ppm"},
+  {k:"dist", label:"Too-close alarm under",min:5, max:120,  step:1,  unit:" cm"},
+  {k:"soil", label:"Dry-soil alarm under",min:5,  max:70,   step:1,  unit:" %"}
+];
+var CHANNELS = [
+  {k:"temp",  label:"Temp",     color:"#ff7a59", min:0, max:50,   unit:"°C",  fmt:function(v){return v.toFixed(1)}},
+  {k:"hum",   label:"Humidity", color:"#4cc3ff", min:0, max:100,  unit:"%",   fmt:function(v){return Math.round(v)}},
+  {k:"dist",  label:"Distance", color:"#ffb02e", min:0, max:300,  unit:"cm",  fmt:function(v){return Math.round(v)}},
+  {k:"light", label:"Light",    color:"#ffe066", min:0, max:1000, unit:"lux", fmt:function(v){return Math.round(v)}},
+  {k:"soil",  label:"Soil",     color:"#3dd6c6", min:0, max:100,  unit:"%",   fmt:function(v){return Math.round(v)}},
+  {k:"gas",   label:"Gas",      color:"#e879c6", min:0, max:5000, unit:"ppm", fmt:function(v){return Math.round(v)}}
+];
+var FAULTS = [
+  {id:"loose",   name:"Loose contact",        desc:"The DHT22 data jumper only makes contact when nobody is looking."},
+  {id:"pullup",  name:"Missing I2C pull-ups", desc:"SDA and SCL float, so the OLED never acknowledges its address."},
+  {id:"sag",     name:"Power sag",            desc:"A weak USB cable drags the 3.3 V rail down to about 2.7 V."},
+  {id:"swapped", name:"Swapped signal",       desc:"TRIG and ECHO are crossed at the HC-SR04 header."},
+  {id:"noisy",   name:"Noisy supply",         desc:"A cheap charger puts switching ripple on every analog reading."}
+];
+var PRESETS = [
+  {name:"Smart Greenhouse", mods:["dht22","ldr","soil","oled","led"],
+   env:{temp:26.5,hum:62,dist:120,light:640,soil:38,gas:500}, thr:{temp:32,gas:1800,dist:25,soil:25},
+   goal:"Keep seedlings alive: watch temperature, light and soil moisture, show it all on the OLED, and light the LED when the soil dries out. Try dragging soil moisture under 25 %."},
+  {name:"Parking Assistant", mods:["hcsr04","led","buzzer","oled"],
+   env:{temp:21,hum:45,dist:64,light:300,soil:40,gas:450}, thr:{temp:35,gas:2000,dist:30,soil:20},
+   goal:"Reverse towards the wall. Under 30 cm the LED lights and the buzzer sounds. Then inject the swapped-signal fault and see why the echo never comes back."},
+  {name:"Air Quality Alarm", mods:["mq2","dht22","buzzer","led","oled"],
+   env:{temp:24,hum:50,dist:150,light:380,soil:45,gas:800}, thr:{temp:34,gas:1500,dist:25,soil:20},
+   goal:"An MQ-2 on an ADC pin, an alarm you can hear. Push gas past 1500 ppm, then try moving AO to GPIO17 and read what the diagnosis says."},
+  {name:"Night Light", mods:["ldr","led","dht22","oled"],
+   env:{temp:20.5,hum:48,dist:200,light:520,soil:50,gas:400}, thr:{temp:33,gas:1800,dist:25,soil:20},
+   goal:"The simplest useful circuit there is. Slide ambient light down past about 120 lux and the LED takes over from the sun."},
+  {name:"Smart Irrigation", mods:["soil","dht22","led","buzzer","oled"],
+   env:{temp:29,hum:40,dist:180,light:820,soil:19,gas:500}, thr:{temp:36,gas:2000,dist:25,soil:30},
+   goal:"This one starts already thirsty — soil at 19 % against a 30 % threshold, so the alarm is live. Water it with the slider and watch the trace recover."},
+  {name:"Weather Station", mods:["dht22","ldr","mq2","oled","led"],
+   env:{temp:18.5,hum:71,dist:250,light:460,soil:55,gas:600}, thr:{temp:30,gas:1600,dist:25,soil:20},
+   goal:"Four channels of sky on one scope. Export the CSV, then inject the noisy supply and export again — that difference is why decoupling capacitors exist."}
+];
+/* ================= state ================= */
+var env = {}, thr = {}, wires = [], faults = {}, samples = [], current = null;
+var pending = null, running = true, simTime = 0, tickNo = 0, codeLang = "arduino";
+var activePreset = 0, userMoved = false, breakpoint = "", mouse = null;
+var chanOn = {}; CHANNELS.forEach(function(c){ chanOn[c.k] = true; });
+var bench = $("#bench"), svg = $("#wires"), pinEls = {}, modEls = {}, espEl = null;
+var SAMPLE_S = 0.7;
+
+/* ================= module artwork ================= */
+function artFor(id){
+  if(id === "oled") return '<div class="oled-screen off" id="oledScreen">  -- no signal --</div>';
+  var s = {
+    dht22:'<svg width="86" height="60" viewBox="0 0 86 60"><rect x="18" y="2" width="50" height="50" rx="7" fill="#e9edf0"/><g stroke="#9aa7b1" stroke-width="3">'+
+      [12,22,32,42].map(function(y){return '<line x1="25" y1="'+y+'" x2="61" y2="'+y+'"/>'}).join("")+
+      [32,43,54].map(function(x){return '<line x1="'+x+'" y1="8" x2="'+x+'" y2="46"/>'}).join("")+
+      '</g><g fill="#d8b25c"><rect x="28" y="52" width="4" height="8"/><rect x="41" y="52" width="4" height="8"/><rect x="54" y="52" width="4" height="8"/></g></svg>',
+    hcsr04:'<svg width="120" height="60" viewBox="0 0 120 60">'+[32,88].map(function(cx){
+      return '<circle cx="'+cx+'" cy="30" r="26" fill="#c7ccd1"/><circle cx="'+cx+'" cy="30" r="20" fill="#8f979e"/><circle cx="'+cx+'" cy="30" r="13" fill="#5d666e"/><circle cx="'+cx+'" cy="30" r="5" fill="#394148"/>';
+    }).join("")+'<rect x="54" y="22" width="12" height="16" rx="2" fill="#24292d"/></svg>',
+    ldr:'<svg width="80" height="60" viewBox="0 0 80 60"><circle cx="40" cy="26" r="23" fill="#d98a4b"/><circle cx="40" cy="26" r="23" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>'+
+      '<path d="M24 14 h10 v8 h-8 v8 h10 v8" fill="none" stroke="#6e3410" stroke-width="3.5"/><path d="M56 14 h-9 v8 h7 v8 h-9 v8" fill="none" stroke="#6e3410" stroke-width="3.5"/>'+
+      '<g stroke="#c7ccd1" stroke-width="3"><line x1="32" y1="48" x2="32" y2="59"/><line x1="48" y1="48" x2="48" y2="59"/></g></svg>',
+    led:'<svg class="led-glow" width="70" height="60" viewBox="0 0 70 60"><path d="M18 44 v-14 a17 17 0 0 1 34 0 v14 z" fill="#e23b2e"/><path d="M24 34 a11 12 0 0 1 7-15" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="4" stroke-linecap="round"/>'+
+      '<rect x="15" y="43" width="40" height="5" rx="2" fill="#b02a20"/><g stroke="#c7ccd1" stroke-width="3"><line x1="29" y1="48" x2="29" y2="60"/><line x1="42" y1="48" x2="42" y2="56"/></g></svg>',
+    soil:'<svg width="90" height="60" viewBox="0 0 90 60"><rect x="14" y="2" width="62" height="18" rx="4" fill="#123c40"/><rect x="36" y="6" width="18" height="10" rx="2" fill="#24292d"/>'+
+      '<path d="M26 20 v30 l6 9 6-9 v-30 z" fill="#d8b25c"/><path d="M52 20 v30 l6 9 6-9 v-30 z" fill="#d8b25c"/></svg>',
+    mq2:'<svg width="80" height="60" viewBox="0 0 80 60"><rect x="17" y="8" width="46" height="42" rx="8" fill="#b7bec4"/>'+
+      '<g stroke="#6e777f" stroke-width="2">'+[24,32,40,48,56].map(function(x){return '<line x1="'+x+'" y1="11" x2="'+x+'" y2="47"/>'}).join("")+
+      [17,25,33,41].map(function(y){return '<line x1="20" y1="'+y+'" x2="60" y2="'+y+'"/>'}).join("")+
+      '</g><rect x="14" y="48" width="52" height="7" rx="3" fill="#2b2f36"/></svg>',
+    buzzer:'<svg class="buzzer-art" width="80" height="60" viewBox="0 0 80 60"><circle cx="40" cy="30" r="26" fill="#14171a"/><circle cx="40" cy="30" r="26" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/>'+
+      '<circle cx="40" cy="30" r="7" fill="#000"/><circle cx="40" cy="30" r="7" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.5"/>'+
+      '<text x="58" y="14" fill="rgba(255,255,255,.8)" font-size="13" font-family="IBM Plex Mono,monospace">+</text></svg>'
+  };
+  return s[id] || "";
+}
+
+/* ================= bench construction ================= */
+function buildBench(){
+  espEl = el("div","esp");
+  espEl.innerHTML =
+    '<div class="antenna"></div>' +
+    '<div class="shield"><div class="t1">ESP32</div><div class="t2">WROOM-32<br>240 MHz · Wi-Fi + BT<br>PinLab rev C</div></div>' +
+    '<div class="silk" style="top:164px">DEVKIT V1<br>30 PIN</div>' +
+    '<div class="chip" style="top:214px"></div>' +
+    '<div class="silk" style="top:286px">CP2102<br>USB-UART</div>' +
+    '<div class="chip" style="top:336px;width:38px;height:38px"></div>' +
+    '<div class="pwr-led" style="top:402px"></div>' +
+    '<div class="silk" style="top:420px">PWR</div>' +
+    '<div class="btn-rst" style="left:58px"></div><div class="btn-boot" style="right:58px"></div>' +
+    '<div class="silk" style="bottom:26px;font-size:9px">EN&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;BOOT</div>' +
+    '<div class="usb"></div>';
+  [["left",ESP_LEFT],["right",ESP_RIGHT]].forEach(function(pair){
+    var col = el("div","pin-col "+pair[0]);
+    pair[1].forEach(function(p){
+      var b = el("button","esp-pin"+(p.adc?" adc":""));
+      b.type = "button";
+      b.innerHTML = '<span class="dot"></span><span class="lab">'+p.label+(p.inputOnly?"<sup>†</sup>":"")+"</span>";
+      b.title = espName(p) + (p.adc ? " · ADC" : "") + (p.inputOnly ? " · input-only" : "") +
+                (p.id==="3V3" ? " · 3.3 V rail" : p.id==="VIN" ? " · 5 V from USB" : "");
+      b.setAttribute("aria-label","ESP32 pin "+b.title);
+      b.addEventListener("click", function(){ pinClicked({type:"esp", esp:p.id}); });
+      pinEls["e:"+p.id] = b;
+      col.appendChild(b);
+    });
+    espEl.appendChild(col);
+  });
+  bench.appendChild(espEl);
+
+  MODULES.forEach(function(m){
+    var card = el("div","module");
+    card.style.background = m.color;
+    card.dataset.id = m.id;
+    card.innerHTML =
+      '<div class="head"><div class="row1"><h3>'+m.name+'</h3><span class="status">OFFLINE</span></div>' +
+      '<div class="sub">'+m.sub+'</div></div>' +
+      '<div class="art">'+artFor(m.id)+'</div>' +
+      '<div class="reading">— not wired —</div><div class="pins"></div>';
+    var pins = $(".pins", card);
+    m.pins.forEach(function(pd){
+      var b = el("button","mod-pin");
+      b.type = "button";
+      b.innerHTML = '<span class="dot"></span><span>'+pd[0]+"</span>";
+      b.setAttribute("aria-label", m.name+" pin "+pd[0]);
+      b.title = m.name+" "+pd[0] + (pd[1]==="analog" ? " · needs an ADC pin" : pd[1]==="power" ? " · needs "+(m.voltage==="VIN"?"VIN (5 V)":"3V3") : "");
+      b.addEventListener("click", function(){ pinClicked({type:"mod", mod:m.id, pin:pd[0]}); });
+      pinEls["m:"+m.id+":"+pd[0]] = b;
+      pins.appendChild(b);
+    });
+    makeDraggable(card);
+    modEls[m.id] = card;
+    bench.appendChild(card);
+  });
+
+  svg.addEventListener("click", function(e){
+    var i = e.target && e.target.dataset ? e.target.dataset.wire : null;
+    if(i == null) return;
+    var w = wires[+i]; if(!w) return;
+    wires.splice(+i,1);
+    logSerial("wire removed: "+MOD[w.mod].name+" "+w.pin+" ↔ "+espName(ESP[w.esp]), "b");
+    refreshWiring();
+  });
+  bench.addEventListener("pointermove", function(e){
+    var r = bench.getBoundingClientRect();
+    mouse = {x:e.clientX-r.left, y:e.clientY-r.top};
+    if(pending) drawWires();
+  });
+}
+
+function makeDraggable(card){
+  [$(".head",card), $(".art",card)].forEach(function(handle){
+    handle.addEventListener("pointerdown", function(e){
+      if(e.button != null && e.button > 0) return;
+      e.preventDefault();
+      var r = bench.getBoundingClientRect();
+      var dx = e.clientX - r.left - card.offsetLeft, dy = e.clientY - r.top - card.offsetTop;
+      card.style.zIndex = 6;
+      handle.setPointerCapture(e.pointerId);
+      function move(ev){
+        userMoved = true;
+        card.style.left = clamp(ev.clientX-r.left-dx, 2, bench.clientWidth-card.offsetWidth-2)+"px";
+        card.style.top  = clamp(ev.clientY-r.top-dy, 2, bench.clientHeight-card.offsetHeight-2)+"px";
+        drawWires();
+      }
+      function up(){
+        card.style.zIndex = 3;
+        handle.removeEventListener("pointermove",move);
+        handle.removeEventListener("pointerup",up);
+        handle.removeEventListener("pointercancel",up);
+      }
+      handle.addEventListener("pointermove",move);
+      handle.addEventListener("pointerup",up);
+      handle.addEventListener("pointercancel",up);
+    });
+  });
+}
+
+function place(node,x,y){ node.style.left = Math.round(x)+"px"; node.style.top = Math.round(y)+"px"; }
+function layout(){
+  var w = bench.clientWidth;
+  var bp = w >= 1020 ? "wide" : w >= 700 ? "mid" : "phone";
+  breakpoint = bp;
+  var espW = espEl.offsetWidth || 232;
+  MODULES.forEach(function(m){ modEls[m.id].style.width = bp==="phone" ? Math.min(166,(w-18)/2)+"px" : ""; });
+  var mw = modEls.dht22.offsetWidth || 186;
+  if(bp === "wide"){
+    bench.style.height = "700px";
+    var ex = (w-espW)/2;
+    place(espEl, ex, 66);
+    var lx2 = ex-mw-44, lx1 = Math.max(14, lx2-mw-34), rx1 = ex+espW+44, rx2 = Math.min(w-mw-14, rx1+mw+34);
+    var pos = {dht22:[lx2,78], hcsr04:[lx1,78], oled:[lx2,416], led:[lx1,416],
+               ldr:[rx1,78], soil:[rx2,78], mq2:[rx1,416], buzzer:[rx2,416]};
+    MODULES.forEach(function(m){ place(modEls[m.id], pos[m.id][0], pos[m.id][1]); });
+  } else if(bp === "mid"){
+    bench.style.height = "916px";
+    place(espEl, (w-espW)/2, 176);
+    var rows = [18,240,462,684], left = ["dht22","hcsr04","oled","led"], right = ["ldr","soil","mq2","buzzer"];
+    left.forEach(function(id,i){ place(modEls[id], 14, rows[i]); });
+    right.forEach(function(id,i){ place(modEls[id], w-mw-14, rows[i]); });
+  } else {
+    bench.style.height = "1440px";
+    place(espEl, (w-espW)/2, 18);
+    var gap = 8, x0 = (w-mw*2-gap)/2;
+    var order = ["dht22","ldr","hcsr04","soil","oled","mq2","led","buzzer"];
+    order.forEach(function(id,i){ place(modEls[id], x0+(i%2)*(mw+gap), 612+Math.floor(i/2)*206); });
+  }
+  drawWires();
+}
+
+/* ================= wiring rules ================= */
+function pinKind(modId, pin){
+  var found = null;
+  MOD[modId].pins.forEach(function(pd){ if(pd[0]===pin) found = pd[1]; });
+  return found;
+}
+function wireError(w){
+  var m = MOD[w.mod], p = ESP[w.esp], kind = pinKind(w.mod, w.pin);
+  var need = m.voltage === "VIN" ? "VIN (5 V)" : "3V3";
+  if(kind === "power"){
+    if(p.id === m.voltage) return null;
+    if(p.kind === "gnd") return m.name+" VCC is wired straight to GND — that is a short circuit, not a power supply.";
+    if(p.kind === "3V3" || p.kind === "VIN")
+      return m.name+" needs "+need+", but VCC is on "+espName(p)+ (m.voltage==="VIN" ? " — it will under-read or never start." : " — 5 V into a 3.3 V part can kill it.");
+    return m.name+" VCC is on "+espName(p)+". A GPIO cannot supply a module; use "+need+".";
+  }
+  if(kind === "gnd"){
+    if(p.kind === "gnd") return null;
+    if(p.kind === "3V3" || p.kind === "VIN") return m.name+" GND is on "+espName(p)+" — the module is wired backwards across the rail.";
+    return m.name+" GND is on "+espName(p)+". Ground belongs on a GND pin so every signal shares one reference.";
+  }
+  if(p.kind !== "gpio")
+    return m.name+" "+w.pin+" is tied to "+espName(p)+", so the signal can never change. It needs a GPIO.";
+  if(kind === "analog" && !p.adc)
+    return m.name+" "+w.pin+" is an analog voltage, but GPIO"+p.num+" has no ADC behind it. Use a cyan-ringed pin such as 32, 34 or 35.";
+  if(kind === "out" && p.inputOnly)
+    return "GPIO"+p.num+" is input-only — the silicon has no output driver there, so it can never drive "+m.name+" "+w.pin+".";
+  var clash = wires.filter(function(o){ return o !== w && o.esp === w.esp && pinKind(o.mod,o.pin) !== "power" && pinKind(o.mod,o.pin) !== "gnd"; })[0];
+  if(clash) return "GPIO"+p.num+" is already carrying "+MOD[clash.mod].name+" "+clash.pin+". Two signals on one pin fight each other.";
+  return null;
+}
+function wireFor(modId, pin){
+  return wires.filter(function(w){ return w.mod===modId && w.pin===pin; })[0] || null;
+}
+function moduleWires(id){ return wires.filter(function(w){ return w.mod===id; }); }
+function isLive(id){
+  var m = MOD[id];
+  return m.pins.every(function(pd){
+    var w = wireFor(id, pd[0]);
+    return w && !wireError(w);
+  });
+}
+function wiringErrors(){
+  var out = [];
+  wires.forEach(function(w){ var e = wireError(w); if(e && out.indexOf(e) < 0) out.push(e); });
+  return out;
+}
+
+function pinClicked(sel){
+  if(!pending){ pending = sel; drawWires(); updateHint(); markPins(); return; }
+  var same = pending.type === sel.type &&
+    (sel.type === "esp" ? pending.esp === sel.esp : pending.mod === sel.mod && pending.pin === sel.pin);
+  if(same){ pending = null; drawWires(); updateHint(); markPins(); return; }
+  if(pending.type === sel.type){ pending = sel; drawWires(); updateHint(); markPins(); return; }
+  var mod = pending.type === "mod" ? pending : sel;
+  var esp = pending.type === "esp" ? pending : sel;
+  pending = null;
+  wires = wires.filter(function(w){ return !(w.mod===mod.mod && w.pin===mod.pin); });
+  var w = {mod:mod.mod, pin:mod.pin, esp:esp.esp};
+  wires.push(w);
+  var err = wireError(w);
+  logSerial("wire: "+MOD[w.mod].name+" "+w.pin+" → "+espName(ESP[w.esp]) + (err ? "   ✗ check this one" : "   ✓"), err ? "e" : "b");
+  refreshWiring();
+}
+
+function pinCenter(node){
+  var d = $(".dot", node) || node, r = d.getBoundingClientRect(), b = bench.getBoundingClientRect();
+  return {x:r.left-b.left+r.width/2, y:r.top-b.top+r.height/2};
+}
+function curve(a, b){
+  var dist = Math.hypot(b.x-a.x, b.y-a.y), sag = clamp(dist*0.13, 12, 58);
+  return "M"+a.x.toFixed(1)+" "+a.y.toFixed(1)+
+    " C"+(a.x+(b.x-a.x)*0.28).toFixed(1)+" "+(a.y+sag).toFixed(1)+
+    ", "+(a.x+(b.x-a.x)*0.72).toFixed(1)+" "+(b.y+sag).toFixed(1)+
+    ", "+b.x.toFixed(1)+" "+b.y.toFixed(1);
+}
+function drawWires(){
+  var html = "";
+  wires.forEach(function(w,i){
+    var a = pinCenter(pinEls["m:"+w.mod+":"+w.pin]), b = pinCenter(pinEls["e:"+w.esp]);
+    var d = curve(a,b), kind = pinKind(w.mod,w.pin), err = wireError(w);
+    var color = kind === "power" ? "#e23b2e" : kind === "gnd" ? "#20262b" : MOD[w.mod].wire;
+    html += '<path class="wire-shadow" d="'+d+'" transform="translate(0,2.5)"></path>'+
+            '<path class="wire'+(err?" error":"")+'" d="'+d+'" stroke="'+color+'"></path>'+
+            '<path class="hit" data-wire="'+i+'" d="'+d+'"><title>'+esc(MOD[w.mod].name+" "+w.pin+" ↔ "+espName(ESP[w.esp])+" — click to remove")+"</title></path>";
+  });
+  if(pending && mouse){
+    var node = pending.type === "mod" ? pinEls["m:"+pending.mod+":"+pending.pin] : pinEls["e:"+pending.esp];
+    html += '<path class="preview" d="'+curve(pinCenter(node), mouse)+'"></path>';
+  }
+  svg.innerHTML = html;
+}
+function markPins(){
+  Object.keys(pinEls).forEach(function(k){ pinEls[k].classList.remove("pending","wired","error"); });
+  wires.forEach(function(w){
+    pinEls["m:"+w.mod+":"+w.pin].classList.add("wired");
+    if(wireError(w)) pinEls["m:"+w.mod+":"+w.pin].classList.add("error");
+    pinEls["e:"+w.esp].classList.add("wired");
+  });
+  if(pending){
+    (pending.type === "mod" ? pinEls["m:"+pending.mod+":"+pending.pin] : pinEls["e:"+pending.esp]).classList.add("pending");
+  }
+}
+function updateHint(){
+  var errs = wiringErrors().length, live = MODULES.filter(function(m){ return isLive(m.id); }).length;
+  var h = $("#hint");
+  if(pending){
+    var what = pending.type === "mod" ? MOD[pending.mod].name+" "+pending.pin : espName(ESP[pending.esp]);
+    h.innerHTML = "Holding a jumper from <b>"+esc(what)+"</b> — now click "+(pending.type==="mod" ? "an ESP32 pin" : "a module pin")+" to plug it in, or click the same pin to put it back.";
+    return;
+  }
+  h.innerHTML = "<b>"+live+" of 8 modules live</b> · "+wires.length+" jumpers" +
+    (errs ? ' · <span class="errcount">'+errs+" wiring error"+(errs>1?"s":"")+" (red dashed)</span>" : " · no wiring errors") +
+    "<br>Drag a module by its body. Click a pin, then the pin it should reach. Click a wire to pull it out.";
+}
+/* ================= simulation ================= */
+function makeSample(t, n){
+  var sag = faults.sag, noisy = faults.noisy;
+  var j = function(a){ return (Math.random()-0.5)*2*a; };
+  var ripple = noisy ? Math.sin(t*9.1) + j(.7) : 0;
+  var s = {t:t, temp:null, hum:null, dist:null, light:null, soil:null, gas:null};
+  if(isLive("dht22") && !(faults.loose && (n % 6 === 2 || n % 6 === 3))){
+    s.temp = clamp(env.temp + Math.sin(t/11)*0.35 + j(.12) + (sag ? 1.6 : 0), -10, 60);
+    s.hum  = clamp(env.hum + Math.sin(t/14+2)*1.6 + j(.7) + (sag ? -4 : 0), 0, 100);
+  }
+  if(isLive("hcsr04") && !faults.swapped && !(sag && n % 7 === 4))
+    s.dist = clamp(env.dist + Math.sin(t/7)*1.2 + j(1.4) + (noisy ? j(4) : 0), 2, 400);
+  var analog = function(v, drift, noiseAmt, rippleAmt, lo, hi){
+    return clamp(v*(sag ? 0.82 : 1) + drift + j(noiseAmt) + ripple*rippleAmt, lo, hi);
+  };
+  if(isLive("ldr"))  s.light = analog(env.light, Math.sin(t/9)*14, 7, 95, 0, 1200);
+  if(isLive("soil")) s.soil  = analog(env.soil,  Math.sin(t/17)*1.1, .5, 7.5, 0, 100);
+  if(isLive("mq2"))  s.gas   = analog(env.gas,   Math.sin(t/8)*26, 16, 340, 0, 6000);
+  return s;
+}
+function alarmState(){
+  var c = current || {};
+  return [
+    {k:"temp", label:"Heat",      on:c.temp != null && c.temp > thr.temp,
+     val:c.temp == null ? "no sensor" : c.temp.toFixed(1)+" / "+thr.temp+" °C"},
+    {k:"gas",  label:"Gas",       on:c.gas != null && c.gas > thr.gas,
+     val:c.gas == null ? "no sensor" : Math.round(c.gas)+" / "+thr.gas+" ppm"},
+    {k:"dist", label:"Too close", on:c.dist != null && c.dist < thr.dist,
+     val:c.dist == null ? "no sensor" : Math.round(c.dist)+" / "+thr.dist+" cm"},
+    {k:"soil", label:"Dry soil",  on:c.soil != null && c.soil < thr.soil,
+     val:c.soil == null ? "no sensor" : Math.round(c.soil)+" / "+thr.soil+" %"}
+  ];
+}
+function outputs(){
+  var a = alarmState(), any = a.some(function(x){ return x.on; });
+  var urgent = a.filter(function(x){ return x.on && (x.k==="gas" || x.k==="dist"); }).length > 0;
+  var dark = current && current.light != null && current.light < 120;
+  return {alarms:a, any:any, dark:dark,
+          led: isLive("led") && (any || dark),
+          buzzer: isLive("buzzer") && urgent};
+}
+
+function faultHits(id){
+  if(id==="dht22") return faults.loose || faults.sag;
+  if(id==="oled") return faults.pullup || faults.sag;
+  if(id==="hcsr04") return faults.swapped;
+  if(id==="ldr"||id==="soil"||id==="mq2") return faults.noisy || faults.sag;
+  return false;
+}
+function readingFor(id, out){
+  var c = current || {};
+  if(!moduleWires(id).length) return "— not wired —";
+  if(!isLive(id)) return moduleWires(id).some(function(w){ return wireError(w); }) ? "✗ check red wire" : "… pins missing";
+  switch(id){
+    case "dht22":  return c.temp == null ? "NaN · no reply" : c.temp.toFixed(1)+" °C · "+Math.round(c.hum)+" %RH";
+    case "hcsr04": return c.dist == null ? "echo timeout" : Math.round(c.dist)+" cm";
+    case "ldr":    return Math.round(c.light)+" lux";
+    case "soil":   return Math.round(c.soil)+" % moisture";
+    case "mq2":    return Math.round(c.gas)+" ppm";
+    case "oled":   return faults.pullup ? "I2C · no ACK" : "I2C 0x3C · ok";
+    case "led":    return out.led ? (out.any ? "ON · alarm" : "ON · it is dark") : "off";
+    case "buzzer": return out.buzzer ? "SOUNDING" : "silent";
+  }
+  return "";
+}
+function updateModules(){
+  var out = outputs();
+  MODULES.forEach(function(m){
+    var card = modEls[m.id], st = $(".status", card), live = isLive(m.id);
+    var bad = moduleWires(m.id).some(function(w){ return wireError(w); });
+    st.textContent = bad ? "WIRE ERROR" : live ? (faultHits(m.id) ? "FAULT" : "LIVE")
+                   : moduleWires(m.id).length ? "PARTIAL" : "OFFLINE";
+    st.className = "status" + (bad ? " bad" : live ? (faultHits(m.id) ? " fault" : " live") : "");
+    $(".reading", card).textContent = readingFor(m.id, out);
+    card.classList.toggle("on", (m.id==="led" && out.led) || (m.id==="buzzer" && out.buzzer));
+  });
+  var scr = $("#oledScreen"), c = current || {};
+  if(scr){
+    if(!isLive("oled")){ scr.className = "oled-screen off"; scr.textContent = "  -- no signal --"; }
+    else if(faults.pullup){ scr.className = "oled-screen"; scr.textContent = "▓▒░▓▒░▓▒░▓▒\n░▓  no ACK  ▒▓\n▒░▓▒░▓▒░▓▒░"; }
+    else {
+      scr.className = "oled-screen";
+      var l1 = c.temp != null ? c.temp.toFixed(1)+"C  "+Math.round(c.hum)+"%" : "PINLAB PRO";
+      var l2 = c.soil != null ? "soil "+Math.round(c.soil)+"%"
+             : c.dist != null ? "dist "+Math.round(c.dist)+"cm"
+             : c.gas != null ? "gas "+Math.round(c.gas)+"ppm"
+             : c.light != null ? Math.round(c.light)+" lux" : "waiting...";
+      var tripped = out.alarms.filter(function(a){ return a.on; })[0];
+      scr.textContent = l1+"\n"+l2+"\n"+(tripped ? "! "+tripped.label.toUpperCase()+" ALARM" : "all nominal");
+    }
+  }
+  $("#rail").innerHTML =
+    '<span>3V3 <b class="'+(faults.sag?"err":"ok")+'">'+(faults.sag?"2.74 V":"3.30 V")+"</b></span>"+
+    "<span>VIN <b>"+(faults.sag?"4.41 V":"5.02 V")+"</b></span>"+
+    '<span>ripple <b class="'+(faults.noisy?"err":"ok")+'">'+(faults.noisy?"±180 mV":"±8 mV")+"</b></span>";
+  $("#alarms").innerHTML = out.alarms.map(function(a){
+    return '<div class="alarm'+(a.on?" tripped":"")+'"><span class="lamp"></span>'+a.label+
+           (a.on ? " — tripped" : "")+'<span class="val">'+a.val+"</span></div>";
+  }).join("");
+  return out;
+}
+
+/* ================= diagnosis ================= */
+var lastDiagnosis = "";
+function updateDiagnosis(){
+  var f = [];
+  wiringErrors().forEach(function(e){ f.push(["bad","WIRING", e, ""]); });
+  MODULES.forEach(function(m){
+    var ws = moduleWires(m.id);
+    if(ws.length && !isLive(m.id) && !ws.some(function(w){ return wireError(w); })){
+      var missing = m.pins.filter(function(pd){ return !wireFor(m.id,pd[0]); }).map(function(pd){ return pd[0]; });
+      if(missing.length) f.push(["warn","INCOMPLETE", m.name+" is missing "+missing.join(", ")+".",
+        "A module with a floating pin does not read zero — it reads whatever the room is broadcasting."]);
+    }
+  });
+  ["ldr","soil","mq2"].forEach(function(id){
+    var w = wireFor(id,"AO");
+    if(w && ESP[w.esp].kind==="gpio" && [2,4,12,13,14,15,25,26,27].indexOf(ESP[w.esp].num) >= 0 && !wireError(w))
+      f.push(["warn","ADC2", MOD[id].name+" is on GPIO"+ESP[w.esp].num+", which belongs to ADC2.",
+        "ADC2 is borrowed by the Wi-Fi radio, so analogRead() returns garbage the moment you connect to a network. Move it to 32–36."]);
+  });
+  if(faults.loose && isLive("dht22"))
+    f.push(["warn","SIGNAL","The DHT22 answers, then vanishes for a second or two — NaN in the log, gaps in the trace.",
+      "That pattern is a contact, not code. Reseat the DATA jumper, and check the 10 kΩ pull-up to 3V3 is really there."]);
+  if(faults.pullup && isLive("oled"))
+    f.push(["bad","I2C","Nothing acknowledges address 0x3C, and the scope would show SDA and SCL rising like a slow tide.",
+      "I2C lines are open-drain: devices can only pull down. Add 4.7 kΩ pull-ups from SDA and SCL to 3V3."]);
+  if(faults.sag)
+    f.push(["bad","POWER","The 3.3 V rail is sitting at 2.74 V. Analog readings are about 18 % low and the DHT22 is drifting warm.",
+      "Suspect the USB cable before the code. A thin cable plus the MQ-2 heater is enough; use a short cable or power the 5 V loads separately."]);
+  if(faults.swapped && isLive("hcsr04"))
+    f.push(["warn","SIGNAL","Every HC-SR04 measurement times out, yet the module has power and the trigger pin is toggling.",
+      "TRIG and ECHO are crossed at the header. The sensor is listening on the pin you are shouting into."]);
+  if(faults.noisy && ["ldr","soil","mq2"].some(isLive))
+    f.push(["warn","NOISE","All analog channels ripple together, in step. Sensors do not conspire — supplies do.",
+      "±180 mV of switching ripple. Add 100 nF plus 10 µF across each module's supply, and average 8–16 ADC samples in firmware."]);
+  if(isLive("hcsr04") && !faults.swapped)
+    f.push(["warn","NOTE","The HC-SR04 ECHO pin swings to 5 V, and ESP32 inputs are not 5 V tolerant.",
+      "It works on this bench. On real hardware, put a 1 kΩ / 2 kΩ divider in the ECHO line."]);
+  if(!f.length){
+    var live = MODULES.filter(function(m){ return isLive(m.id); });
+    f.push(["good","ALL CLEAR",
+      live.length ? live.map(function(m){ return m.name; }).join(", ")+" reading cleanly, rail at 3.30 V, no pin conflicts."
+                  : "Nothing is wired yet, so nothing can be wrong yet. Pick a preset, or start plugging in jumpers.",
+      live.length ? "Now break something on purpose — that is where the learning is." : ""]);
+  }
+  var html = f.map(function(x){
+    return '<div class="finding"><span class="tag '+x[0]+'">'+x[1]+"</span><b>"+esc(x[2])+"</b>"+
+           (x[3] ? '<div class="fix"><b>Fix:</b> '+esc(x[3])+"</div>" : "")+"</div>";
+  }).join("");
+  if(html !== lastDiagnosis){ lastDiagnosis = html; $("#diagnosis").innerHTML = html; }
+}
+
+/* ================= serial ================= */
+function stamp(t){
+  var m = Math.floor(t/60), s = Math.floor(t%60);
+  return "["+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")+"] ";
+}
+function logSerial(text, cls){
+  var box = $("#serial"), near = box.scrollHeight - box.scrollTop - box.clientHeight < 70;
+  var line = el("div", cls || "", esc(stamp(simTime)+text));
+  box.appendChild(line);
+  while(box.children.length > 90) box.removeChild(box.firstChild);
+  if(near) box.scrollTop = box.scrollHeight;
+}
+var prevTripped = {};
+function serialSample(out){
+  var c = current, parts = [];
+  if(isLive("dht22"))  parts.push(c.temp == null ? "DHT=NaN" : "T="+c.temp.toFixed(1)+"C H="+Math.round(c.hum)+"%");
+  if(isLive("hcsr04")) parts.push(c.dist == null ? "DIST=timeout" : "DIST="+Math.round(c.dist)+"cm");
+  if(isLive("ldr"))    parts.push("LUX="+Math.round(c.light));
+  if(isLive("soil"))   parts.push("SOIL="+Math.round(c.soil)+"%");
+  if(isLive("mq2"))    parts.push("GAS="+Math.round(c.gas)+"ppm");
+  if(isLive("led"))    parts.push("LED="+(out.led?"1":"0"));
+  if(isLive("buzzer")) parts.push("BUZ="+(out.buzzer?"1":"0"));
+  logSerial(parts.length ? parts.join("  ") : "no modules live — check the bench",
+            parts.join(" ").indexOf("NaN") >= 0 || parts.join(" ").indexOf("timeout") >= 0 ? "w" : "");
+  out.alarms.forEach(function(a){
+    if(a.on && !prevTripped[a.k]) logSerial("WARN "+a.label+" alarm tripped ("+a.val+")", "e");
+    if(!a.on && prevTripped[a.k]) logSerial(a.label+" back inside limits", "b");
+    prevTripped[a.k] = a.on;
+  });
+}
+
+/* ================= oscilloscope ================= */
+function drawScope(){
+  var cv = $("#scope"), dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth, H = cv.clientHeight;
+  if(!W) return;
+  if(cv.width !== W*dpr || cv.height !== H*dpr){ cv.width = W*dpr; cv.height = H*dpr; }
+  var g = cv.getContext("2d");
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,W,H);
+  var L = 40, R = 12, T = 14, B = 24, pw = W-L-R, ph = H-T-B, span = 56;
+  g.font = '10.5px "IBM Plex Mono", monospace';
+  [0,25,50,75,100].forEach(function(p){
+    var y = T + ph*(1-p/100);
+    g.strokeStyle = p===0||p===100 ? "rgba(190,220,200,.28)" : "rgba(190,220,200,.12)";
+    g.beginPath(); g.moveTo(L,y); g.lineTo(L+pw,y); g.stroke();
+    g.fillStyle = "rgba(190,220,200,.55)"; g.textAlign = "right";
+    g.fillText(p+"%", L-7, y+3.5);
+  });
+  g.textAlign = "center";
+  for(var i=0;i<=4;i++){
+    var x = L + pw*i/4;
+    g.strokeStyle = "rgba(190,220,200,.08)";
+    g.beginPath(); g.moveTo(x,T); g.lineTo(x,T+ph); g.stroke();
+    g.fillStyle = "rgba(190,220,200,.5)";
+    g.fillText(i===4 ? "now" : "-"+Math.round(span*(1-i/4))+"s", x, H-7);
+  }
+  CHANNELS.forEach(function(ch){
+    if(!chanOn[ch.k]) return;
+    g.strokeStyle = ch.color; g.lineWidth = 2; g.lineJoin = "round";
+    g.shadowColor = ch.color; g.shadowBlur = 5;
+    g.beginPath();
+    var pen = false;
+    samples.forEach(function(s){
+      if(s[ch.k] == null || s.t < simTime-span){ pen = false; return; }
+      var x = L + pw*(1-(simTime-s.t)/span);
+      var y = T + ph*(1-clamp((s[ch.k]-ch.min)/(ch.max-ch.min),0,1));
+      if(pen) g.lineTo(x,y); else { g.moveTo(x,y); pen = true; }
+    });
+    g.stroke();
+    g.shadowBlur = 0;
+  });
+  CHANNELS.forEach(function(ch){
+    var o = $("#chan-"+ch.k+" output");
+    if(o) o.textContent = current && current[ch.k] != null ? ch.fmt(current[ch.k])+" "+ch.unit : "—";
+  });
+}
+function exportCSV(){
+  var rows = [["time_s","temperature_c","humidity_pct","distance_cm","light_lux","soil_pct","gas_ppm"]];
+  samples.forEach(function(s){
+    rows.push([s.t.toFixed(1)].concat(CHANNELS.map(function(c){
+      return s[c.k] == null ? "" : (+s[c.k]).toFixed(2);
+    })));
+  });
+  download("pinlab-pro-scope.csv", rows.map(function(r){ return r.join(","); }).join("\n")+"\n", "text/csv");
+}
+function download(name, text, type){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type:type || "text/plain"}));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+/* ================= code generation ================= */
+function pinNum(id, pin){ var w = wireFor(id,pin); return w ? ESP[w.esp].num : null; }
+function wiringComment(prefix){
+  var lines = [prefix+" PinLab Pro — generated from the jumpers on the virtual bench"];
+  MODULES.filter(function(m){ return isLive(m.id); }).forEach(function(m){
+    lines.push(prefix+"   "+m.name+": "+m.pins.map(function(pd){
+      return pd[0]+" -> "+espName(ESP[wireFor(m.id,pd[0]).esp]);
+    }).join(", "));
+  });
+  var skipped = MODULES.filter(function(m){ return !isLive(m.id) && moduleWires(m.id).length; });
+  if(skipped.length) lines.push(prefix+" Left out (not fully or not correctly wired): "+
+    skipped.map(function(m){ return m.name; }).join(", "));
+  if(!MODULES.some(function(m){ return isLive(m.id); }))
+    lines.push(prefix+" Nothing is live yet — wire a module and this file fills itself in.");
+  return lines;
+}
+function alarmExprs(lang){
+  var py = lang === "python", out = [];
+  if(isLive("dht22"))  out.push(py ? "(temp_c is not None and temp_c > TEMP_MAX)" : "(!isnan(tempC) && tempC > TEMP_MAX)");
+  if(isLive("mq2"))    out.push(py ? "gas_ppm > GAS_MAX" : "gasPpm > GAS_MAX");
+  if(isLive("hcsr04")) out.push(py ? "(dist_cm is not None and dist_cm < DIST_MIN)" : "(distCm > 0 && distCm < DIST_MIN)");
+  if(isLive("soil"))   out.push(py ? "soil_pct < SOIL_MIN" : "soilPct < SOIL_MIN");
+  return out;
+}
+
+function generateArduino(){
+  var L = wiringComment("//"), has = isLive;
+  L.push("");
+  if(has("dht22")) L.push("#include <DHT.h>");
+  if(has("oled"))  L.push("#include <Wire.h>", "#include <Adafruit_SSD1306.h>");
+  L.push("");
+  if(has("dht22"))  L.push("#define DHT_PIN     "+pinNum("dht22","DATA"));
+  if(has("hcsr04")) L.push("#define TRIG_PIN    "+pinNum("hcsr04","TRIG"),
+                            "#define ECHO_PIN    "+pinNum("hcsr04","ECHO")+"   // 5 V echo: use a 1k/2k divider");
+  if(has("ldr"))    L.push("#define LDR_PIN     "+pinNum("ldr","AO"));
+  if(has("soil"))   L.push("#define SOIL_PIN    "+pinNum("soil","AO"));
+  if(has("mq2"))    L.push("#define MQ2_PIN     "+pinNum("mq2","AO"));
+  if(has("led"))    L.push("#define LED_PIN     "+pinNum("led","SIG"));
+  if(has("buzzer")) L.push("#define BUZZER_PIN  "+pinNum("buzzer","SIG"));
+  L.push("", "const float TEMP_MAX = "+thr.temp+".0;   // deg C",
+             "const int   GAS_MAX  = "+thr.gas+";    // ppm",
+             "const float DIST_MIN = "+thr.dist+".0;   // cm",
+             "const int   SOIL_MIN = "+thr.soil+";     // percent", "");
+  if(has("dht22")) L.push("DHT dht(DHT_PIN, DHT22);");
+  if(has("oled"))  L.push("Adafruit_SSD1306 display(128, 64, &Wire, -1);");
+  L.push("", "void setup() {", "  Serial.begin(115200);");
+  if(has("hcsr04")) L.push("  pinMode(TRIG_PIN, OUTPUT);", "  pinMode(ECHO_PIN, INPUT);");
+  if(has("led"))    L.push("  pinMode(LED_PIN, OUTPUT);");
+  if(has("buzzer")) L.push("  pinMode(BUZZER_PIN, OUTPUT);");
+  if(has("dht22"))  L.push("  dht.begin();");
+  if(has("oled"))   L.push("  Wire.begin("+pinNum("oled","SDA")+", "+pinNum("oled","SCL")+");   // SDA, SCL",
+                           "  display.begin(SSD1306_SWITCHCAPVCC, 0x3C);",
+                           "  display.setTextColor(SSD1306_WHITE);");
+  L.push("}", "", "void loop() {");
+  if(has("dht22")) L.push("  float tempC = dht.readTemperature();",
+                          "  float humidity = dht.readHumidity();",
+                          '  if (isnan(tempC)) Serial.println("DHT=NaN  (check the DATA jumper and its 10k pull-up)");');
+  if(has("hcsr04")) L.push("  digitalWrite(TRIG_PIN, LOW);  delayMicroseconds(2);",
+                           "  digitalWrite(TRIG_PIN, HIGH); delayMicroseconds(10);",
+                           "  digitalWrite(TRIG_PIN, LOW);",
+                           "  float distCm = pulseIn(ECHO_PIN, HIGH, 30000) * 0.0343 / 2;");
+  if(has("ldr"))  L.push("  int lux = map(analogRead(LDR_PIN), 0, 4095, 0, 1000);");
+  if(has("soil")) L.push("  int soilPct = constrain(map(analogRead(SOIL_PIN), 4095, 1400, 0, 100), 0, 100);");
+  if(has("mq2"))  L.push("  int gasPpm = map(analogRead(MQ2_PIN), 0, 4095, 200, 5000);  // calibrate in clean air");
+  var prints = [];
+  if(has("dht22"))  prints.push('Serial.printf("T=%.1fC H=%.0f%%  ", tempC, humidity);');
+  if(has("hcsr04")) prints.push('Serial.printf("DIST=%.0fcm  ", distCm);');
+  if(has("ldr"))    prints.push('Serial.printf("LUX=%d  ", lux);');
+  if(has("soil"))   prints.push('Serial.printf("SOIL=%d%%  ", soilPct);');
+  if(has("mq2"))    prints.push('Serial.printf("GAS=%dppm  ", gasPpm);');
+  if(prints.length){ L.push(""); prints.forEach(function(p){ L.push("  "+p); }); L.push("  Serial.println();"); }
+  var exprs = alarmExprs("arduino");
+  L.push("", "  bool alarm = "+(exprs.length ? exprs.join(" ||\n               ") : "false")+";");
+  if(has("led"))    L.push("  digitalWrite(LED_PIN, (alarm"+(has("ldr") ? " || lux < 120" : "")+") ? HIGH : LOW);");
+  if(has("buzzer")){
+    var urgent = [];
+    if(has("mq2")) urgent.push("gasPpm > GAS_MAX");
+    if(has("hcsr04")) urgent.push("(distCm > 0 && distCm < DIST_MIN)");
+    L.push("  digitalWrite(BUZZER_PIN, "+(urgent.length ? "("+urgent.join(" || ")+") ? HIGH : LOW" : "alarm ? HIGH : LOW")+");");
+  }
+  if(has("oled")){
+    L.push("", "  display.clearDisplay();", "  display.setCursor(0, 0);", "  display.setTextSize(2);");
+    L.push(has("dht22") ? '  display.printf("%.1fC\\n", tempC);' : '  display.println("PinLab");');
+    L.push("  display.setTextSize(1);");
+    if(has("soil"))        L.push('  display.printf("soil %d%%\\n", soilPct);');
+    else if(has("hcsr04")) L.push('  display.printf("dist %.0fcm\\n", distCm);');
+    else if(has("mq2"))    L.push('  display.printf("gas %dppm\\n", gasPpm);');
+    else if(has("ldr"))    L.push('  display.printf("%d lux\\n", lux);');
+    L.push('  display.println(alarm ? "! ALARM" : "all nominal");', "  display.display();");
+  }
+  L.push("", "  delay(700);", "}");
+  return L.join("\n")+"\n";
+}
+
+function generatePython(){
+  var L = wiringComment("#"), has = isLive;
+  L.push("", "from machine import Pin, ADC"+(has("oled") ? ", I2C" : "")+(has("hcsr04") ? ", time_pulse_us" : ""),
+             "import time");
+  if(has("dht22")) L.push("import dht");
+  if(has("oled"))  L.push("import ssd1306");
+  L.push("", "TEMP_MAX, GAS_MAX = "+thr.temp+", "+thr.gas,
+             "DIST_MIN, SOIL_MIN = "+thr.dist+", "+thr.soil, "");
+  if(has("dht22"))  L.push("sensor = dht.DHT22(Pin("+pinNum("dht22","DATA")+"))");
+  if(has("hcsr04")) L.push("trig = Pin("+pinNum("hcsr04","TRIG")+", Pin.OUT)",
+                            "echo = Pin("+pinNum("hcsr04","ECHO")+", Pin.IN)  # 5 V echo: use a 1k/2k divider");
+  [["ldr","ldr"],["soil","soil"],["mq2","mq2"]].forEach(function(pair){
+    if(has(pair[0])) L.push(pair[1]+" = ADC(Pin("+pinNum(pair[0],"AO")+")); "+pair[1]+".atten(ADC.ATTN_11DB)");
+  });
+  if(has("led"))    L.push("led = Pin("+pinNum("led","SIG")+", Pin.OUT)");
+  if(has("buzzer")) L.push("buzzer = Pin("+pinNum("buzzer","SIG")+", Pin.OUT)");
+  if(has("oled"))   L.push("i2c = I2C(0, scl=Pin("+pinNum("oled","SCL")+"), sda=Pin("+pinNum("oled","SDA")+"))",
+                            "oled = ssd1306.SSD1306_I2C(128, 64, i2c)");
+  if(has("hcsr04")) L.push("", "", "def distance_cm():",
+                            "    trig.off(); time.sleep_us(2)",
+                            "    trig.on();  time.sleep_us(10); trig.off()",
+                            "    us = time_pulse_us(echo, 1, 30000)",
+                            "    return None if us < 0 else us * 0.0343 / 2");
+  L.push("", "", "while True:");
+  var body = [];
+  if(has("dht22")) body.push("try:", "    sensor.measure()",
+                              "    temp_c, humidity = sensor.temperature(), sensor.humidity()",
+                              "except OSError:", "    temp_c = humidity = None   # loose DATA jumper, usually");
+  if(has("hcsr04")) body.push("dist_cm = distance_cm()");
+  if(has("ldr"))    body.push("lux = ldr.read() * 1000 // 4095");
+  if(has("soil"))   body.push("soil_pct = max(0, min(100, (4095 - soil.read()) * 100 // 2695))");
+  if(has("mq2"))    body.push("gas_ppm = 200 + mq2.read() * 4800 // 4095   # calibrate in clean air");
+  var fields = [];
+  if(has("dht22"))  fields.push('f"T={temp_c}C H={humidity}%"');
+  if(has("hcsr04")) fields.push('f"DIST={dist_cm}cm"');
+  if(has("ldr"))    fields.push('f"LUX={lux}"');
+  if(has("soil"))   fields.push('f"SOIL={soil_pct}%"');
+  if(has("mq2"))    fields.push('f"GAS={gas_ppm}ppm"');
+  body.push(fields.length ? "print("+fields.join(", ")+")" : 'print("no modules live yet")');
+  var exprs = alarmExprs("python");
+  body.push("", "alarm = "+(exprs.length ? "("+exprs.join(" or\n             ")+")" : "False"));
+  if(has("led"))    body.push("led.value(1 if alarm"+(has("ldr") ? " or lux < 120" : "")+" else 0)");
+  if(has("buzzer")){
+    var urgent = [];
+    if(has("mq2")) urgent.push("gas_ppm > GAS_MAX");
+    if(has("hcsr04")) urgent.push("(dist_cm is not None and dist_cm < DIST_MIN)");
+    body.push("buzzer.value(1 if "+(urgent.length ? urgent.join(" or ") : "alarm")+" else 0)");
+  }
+  if(has("oled")){
+    body.push("", "oled.fill(0)");
+    body.push(has("dht22") ? 'oled.text(f"{temp_c}C  {humidity}%", 0, 0)' : 'oled.text("PinLab Pro", 0, 0)');
+    if(has("soil"))        body.push('oled.text(f"soil {soil_pct}%", 0, 20)');
+    else if(has("hcsr04")) body.push('oled.text(f"dist {dist_cm}cm", 0, 20)');
+    else if(has("mq2"))    body.push('oled.text(f"gas {gas_ppm}ppm", 0, 20)');
+    else if(has("ldr"))    body.push('oled.text(f"{lux} lux", 0, 20)');
+    body.push('oled.text("! ALARM" if alarm else "all nominal", 0, 42)', "oled.show()");
+  }
+  body.push("", "time.sleep(0.7)");
+  body.forEach(function(line){ L.push(line ? "    "+line : ""); });
+  return L.join("\n")+"\n";
+}
+
+function updateCode(){
+  $("#codeOut").textContent = codeLang === "arduino" ? generateArduino() : generatePython();
+  $("#downloadCode").textContent = codeLang === "arduino" ? "Download .ino" : "Download main.py";
+  var live = MODULES.filter(function(m){ return isLive(m.id); }).length;
+  $("#codeNote").textContent = live+" module"+(live===1?"":"s")+", "+wires.length+" jumpers, your thresholds.";
+}
+/* ================= controls ================= */
+var sliderEls = {};
+function buildSliders(defs, box, store, prefix, onChange){
+  defs.forEach(function(d){
+    var wrap = el("div","slider");
+    var id = prefix+"-"+d.k;
+    wrap.innerHTML = '<div class="lab"><label for="'+id+'">'+d.label+'</label><output></output></div>'+
+      '<input id="'+id+'" type="range" min="'+d.min+'" max="'+d.max+'" step="'+d.step+'">';
+    var input = $("input", wrap), out = $("output", wrap);
+    sliderEls[id] = {input:input, out:out, def:d, store:store};
+    input.addEventListener("input", function(){
+      store[d.k] = +input.value;
+      out.textContent = (d.fmt ? d.fmt(store[d.k]) : store[d.k]) + d.unit;
+      onChange();
+    });
+    box.appendChild(wrap);
+  });
+}
+function syncSliders(){
+  Object.keys(sliderEls).forEach(function(id){
+    var s = sliderEls[id];
+    s.input.value = s.store[s.def.k];
+    s.out.textContent = (s.def.fmt ? s.def.fmt(s.store[s.def.k]) : s.store[s.def.k]) + s.def.unit;
+  });
+}
+function buildControls(){
+  buildSliders(ENV_DEFS, $("#envSliders"), env, "env", function(){
+    current = makeSample(simTime, tickNo); updateModules(); drawScope();
+  });
+  buildSliders(THR_DEFS, $("#thrSliders"), thr, "thr", function(){
+    updateModules(); updateCode();
+  });
+
+  FAULTS.forEach(function(f){
+    var b = el("button","fault");
+    b.type = "button"; b.id = "fault-"+f.id; b.setAttribute("aria-pressed","false");
+    b.innerHTML = '<span class="sw"></span><span><b>'+f.name+"</b><span>"+f.desc+"</span></span>";
+    b.addEventListener("click", function(){
+      faults[f.id] = !faults[f.id];
+      b.setAttribute("aria-pressed", String(!!faults[f.id]));
+      logSerial((faults[f.id] ? "bench fault injected: " : "fault cleared: ")+f.name, faults[f.id] ? "w" : "b");
+      current = makeSample(simTime, tickNo);
+      updateModules(); updateDiagnosis(); drawScope();
+    });
+    $("#faults").appendChild(b);
+  });
+
+  CHANNELS.forEach(function(ch){
+    var b = el("button","chan");
+    b.type = "button"; b.id = "chan-"+ch.k; b.setAttribute("aria-pressed","true");
+    b.innerHTML = '<span class="sw" style="background:'+ch.color+'"></span>'+ch.label+" <output>—</output>";
+    b.addEventListener("click", function(){
+      chanOn[ch.k] = !chanOn[ch.k];
+      b.classList.toggle("off", !chanOn[ch.k]);
+      b.setAttribute("aria-pressed", String(chanOn[ch.k]));
+      drawScope();
+    });
+    $("#legend").appendChild(b);
+  });
+
+  PRESETS.forEach(function(p,i){
+    var b = el("button","preset");
+    b.type = "button"; b.id = "preset-"+i;
+    b.innerHTML = '<span class="no">EXP 0'+(i+1)+'</span><span class="nm">'+p.name+"</span>"+
+      '<span class="md">'+p.mods.map(function(id){ return MOD[id].name; }).join(" · ")+"</span>";
+    b.addEventListener("click", function(){ loadPreset(i); });
+    $("#presets").appendChild(b);
+  });
+
+  $("#runBtn").addEventListener("click", function(){
+    running = !running;
+    this.textContent = running ? "Pause" : "Run";
+    logSerial(running ? "sampling resumed" : "sampling paused", "b");
+  });
+  $("#clearWires").addEventListener("click", function(){
+    wires = []; pending = null;
+    logSerial("bench cleared — every jumper pulled", "b");
+    refreshWiring();
+  });
+  $("#autoWire").addEventListener("click", function(){
+    wires = [];
+    MODULES.forEach(function(m){
+      Object.keys(STANDARD[m.id]).forEach(function(pin){ wires.push({mod:m.id, pin:pin, esp:STANDARD[m.id][pin]}); });
+    });
+    pending = null;
+    logSerial("auto-wired all 8 modules ("+wires.length+" jumpers). Now try breaking one.", "b");
+    refreshWiring();
+  });
+  $("#csvBtn").addEventListener("click", exportCSV);
+  $("#clearSerial").addEventListener("click", function(){ $("#serial").innerHTML = ""; });
+  [["tabArduino","arduino"],["tabPython","python"]].forEach(function(pair){
+    $("#"+pair[0]).addEventListener("click", function(){
+      codeLang = pair[1];
+      $("#tabArduino").classList.toggle("active", codeLang==="arduino");
+      $("#tabPython").classList.toggle("active", codeLang==="python");
+      $("#tabArduino").setAttribute("aria-selected", String(codeLang==="arduino"));
+      $("#tabPython").setAttribute("aria-selected", String(codeLang==="python"));
+      updateCode();
+    });
+  });
+  $("#downloadCode").addEventListener("click", function(){
+    if(codeLang === "arduino") download("pinlab_pro.ino", generateArduino());
+    else download("main.py", generatePython());
+  });
+  $("#copyCode").addEventListener("click", function(){
+    var btn = this, text = $("#codeOut").textContent;
+    function done(){ btn.textContent = "Copied"; setTimeout(function(){ btn.textContent = "Copy code"; }, 1600); }
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else {
+      var ta = el("textarea"); ta.value = text; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand("copy"); }catch(e){} ta.remove(); done();
+    }
+  });
+}
+
+/* ================= presets + main loop ================= */
+function refreshWiring(){
+  current = makeSample(simTime, tickNo);
+  drawWires(); markPins(); updateHint(); updateModules(); updateDiagnosis(); updateCode(); drawScope();
+}
+function loadPreset(i){
+  var p = PRESETS[i];
+  activePreset = i;
+  Object.assign(env, p.env); Object.assign(thr, p.thr);
+  faults = {}; pending = null; prevTripped = {};
+  FAULTS.forEach(function(f){ $("#fault-"+f.id).setAttribute("aria-pressed","false"); });
+  wires = [];
+  p.mods.forEach(function(id){
+    Object.keys(STANDARD[id]).forEach(function(pin){ wires.push({mod:id, pin:pin, esp:STANDARD[id][pin]}); });
+  });
+  PRESETS.forEach(function(_,j){ $("#preset-"+j).classList.toggle("active", j===i); });
+  $("#goal").innerHTML = "<b>Experiment "+(i+1)+" — "+esc(p.name)+".</b> "+esc(p.goal);
+  $("#serial").innerHTML = "";
+  simTime = 0; tickNo = 0; samples = [];
+  logSerial("ESP32 rev C · PinLab Pro firmware 2.1 · 115200 baud", "b");
+  logSerial("experiment "+(i+1)+": "+p.name+" — "+p.mods.map(function(id){ return MOD[id].name; }).join(", "), "b");
+  for(var n=0; n<84; n++){
+    tickNo = n; simTime = n*SAMPLE_S;
+    current = makeSample(simTime, n);
+    samples.push(current);
+  }
+  syncSliders();
+  refreshWiring();
+  serialSample(updateModules());
+  logSerial("sampling every 700 ms · rail 3.30 V · ready", "b");
+}
+
+buildBench();
+buildControls();
+layout();
+loadPreset(0);
+
+setInterval(function(){
+  if(!running) return;
+  tickNo++; simTime += SAMPLE_S;
+  current = makeSample(simTime, tickNo);
+  samples.push(current);
+  if(samples.length > 160) samples.shift();
+  var out = updateModules();
+  serialSample(out);
+  updateDiagnosis();
+  drawScope();
+}, 700);
+
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    var w = bench.clientWidth, bp = w >= 1020 ? "wide" : w >= 700 ? "mid" : "phone";
+    if(bp !== breakpoint || !userMoved) layout(); else drawWires();
+    drawScope();
+  }, 120);
+});
+window.addEventListener("load", function(){ if(!userMoved) layout(); drawScope(); });
+</script>
+</body>
+</html>

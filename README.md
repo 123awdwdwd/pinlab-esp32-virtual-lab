@@ -18,7 +18,7 @@ The Pro bench extends PinLab from one sensor at a time to a free-form lab:
 - **6-channel oscilloscope** with CSV export and a serial monitor
 - **Arduino and MicroPython code generation** from the actual wiring on the bench
 - **Fault injection and diagnosis** — loose contact, missing I2C pull-up, power sag, and more, with guided troubleshooting
-- **Saved projects** that restore a bench setup later
+- **Reloadable presets** to reset the bench to a known wiring setup; custom wiring is not saved
 
 Open `pro.html` in a browser, or use the live demo. No build step, no dependencies, no API keys. Generated sketches target the standard Arduino-ESP32 core and MicroPython; they have not been validated on physical hardware here. Check wiring and voltage levels before connecting real modules — a typical HC-SR04 ECHO pin outputs 5 V and needs a level shifter before an ESP32 input.
 

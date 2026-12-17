@@ -366,7 +366,7 @@ var esc = function(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;
 /* pin kinds: power | gnd | analog | in (digital input) | out (ESP drives it) */
 var MODULES = [
   {id:"dht22",  name:"DHT22",   sub:"Temperature + humidity", color:"#20509e", voltage:"3V3", wire:"#f2b705",
-   pins:[["VCC","power"],["DATA","in"],["GND","gnd"]]},
+   pins:[["VCC","power"],["DATA","bidirectional"],["GND","gnd"]]},
   {id:"hcsr04", name:"HC-SR04", sub:"Ultrasonic distance",    color:"#1c5d8f", voltage:"VIN", wire:"#ff8a3d",
    pins:[["VCC","power"],["TRIG","out"],["ECHO","in"],["GND","gnd"]]},
   {id:"oled",   name:"OLED",    sub:"SSD1306 · I2C 0x3C",     color:"#26303a", voltage:"3V3", wire:"#b78cff",
@@ -652,7 +652,7 @@ function wireError(w){
     return m.name+" "+w.pin+" is tied to "+espName(p)+", so the signal can never change. It needs a GPIO.";
   if(kind === "analog" && !p.adc)
     return m.name+" "+w.pin+" is an analog voltage, but GPIO"+p.num+" has no ADC behind it. Use a cyan-ringed pin such as 32, 34 or 35.";
-  if(kind === "out" && p.inputOnly)
+  if((kind === "out" || kind === "bidirectional") && p.inputOnly)
     return "GPIO"+p.num+" is input-only — the silicon has no output driver there, so it can never drive "+m.name+" "+w.pin+".";
   var clash = wires.filter(function(o){ return o !== w && o.esp === w.esp && pinKind(o.mod,o.pin) !== "power" && pinKind(o.mod,o.pin) !== "gnd"; })[0];
   if(clash) return "GPIO"+p.num+" is already carrying "+MOD[clash.mod].name+" "+clash.pin+". Two signals on one pin fight each other.";
@@ -781,7 +781,7 @@ function outputs(){
   var dark = current && current.light != null && current.light < 120;
   return {alarms:a, any:any, dark:dark,
           led: isLive("led") && (any || dark),
-          buzzer: isLive("buzzer") && urgent};
+          buzzer: isLive("buzzer") && ((isLive("mq2") || isLive("hcsr04")) ? urgent : any)};
 }
 
 function faultHits(id){

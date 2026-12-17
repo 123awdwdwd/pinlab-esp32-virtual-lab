@@ -190,6 +190,39 @@ with sync_playwright() as p:
         assert phone.evaluate("document.documentElement.scrollWidth<=innerWidth")
     phone.tap("#theme")
     assert phone.evaluate("document.documentElement.dataset.theme==='dark'")
+    def pro_regression(page):
+        import re
+        from playwright.sync_api import expect
+    
+        buzzer = page.locator('[data-id="buzzer"]')
+        page.click('#preset-4')
+        expect(buzzer).to_have_class(re.compile(r'\bon\b'), timeout=900)
+        page.locator('#env-soil').fill('85')
+        expect(buzzer).not_to_have_class(re.compile(r'\bon\b'), timeout=900)
+    
+        page.click('#preset-1')
+        expect(buzzer).not_to_have_class(re.compile(r'\bon\b'), timeout=900)
+        page.locator('#env-dist').fill('10')
+        expect(buzzer).to_have_class(re.compile(r'\bon\b'), timeout=900)
+        page.click('#fault-swapped')
+        expect(buzzer).not_to_have_class(re.compile(r'\bon\b'), timeout=900)
+        expect(page.locator('[data-id="hcsr04"] .reading')).to_have_text('echo timeout')
+    
+        page.click('#preset-0')
+        page.get_by_role('button', name='DHT22 pin DATA', exact=True).dispatch_event('click')
+        # GPIO34 is used by the default LDR: use a free, input-only pin.
+        page.get_by_role('button', name='ESP32 pin GPIO35 · ADC · input-only', exact=True).dispatch_event('click')
+        expect(page.locator('[data-id="dht22"] .status')).to_have_text('WIRE ERROR', timeout=900)
+        expect(page.locator('#diagnosis')).to_contain_text('GPIO35 is input-only')
+        page.get_by_role('button', name='DHT22 pin DATA', exact=True).dispatch_event('click')
+        page.get_by_role('button', name='ESP32 pin GPIO16', exact=True).dispatch_event('click')
+        expect(page.locator('[data-id="dht22"] .status')).to_have_text('LIVE', timeout=900)
+
+    pro = browser.new_page(viewport={'width': 1400, 'height': 950})
+    pro.on('pageerror', lambda error: errors.append(str(error)))
+    pro.set_default_timeout(4000)
+    pro.goto(Path('pro.html').resolve().as_uri())
+    pro_regression(pro)
     assert not errors, errors
     browser.close()
     print('PASS rules, readings, isolation, faults, scoring, exports, persistence, languages and layout')
